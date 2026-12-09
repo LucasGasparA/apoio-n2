@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Apoio Interno N2</title>
+  <style>
+    :root {
+      --bg: #f5f6f8; --card: #ffffff; --ink: #14171c; --muted: #5d6573; --line: #e3e6eb;
+      --accent: #3e63dd; --accent-ink: #ffffff; --accent-soft: #eef2fe;
+      --ok: #1f8a4c; --ok-soft: #e7f6ed; --warn: #a35200; --warn-soft: #fff3e4;
+      --danger: #c62a2f; --danger-soft: #fdecec; --radius: 10px;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink);
+      font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    header { background: var(--card); border-bottom: 1px solid var(--line); }
+    .wrap { max-width: 960px; margin: 0 auto; padding: 0 20px; }
+    .top { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+    .brand { font-weight: 700; font-size: 17px; letter-spacing: -.01em; }
+    .brand small { display: block; font-weight: 400; color: var(--muted); font-size: 12.5px; }
+    .user { text-align: right; font-size: 13px; color: var(--muted); }
+    .user b { color: var(--ink); font-weight: 600; display: block; font-size: 14px; }
+    nav { display: flex; gap: 4px; }
+    nav button { border: 0; background: none; padding: 12px 14px; font: inherit; color: var(--muted);
+      cursor: pointer; border-bottom: 2px solid transparent; font-weight: 500; }
+    nav button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); }
+    nav .count { display: inline-block; min-width: 20px; padding: 0 6px; margin-left: 6px; border-radius: 10px;
+      background: var(--accent-soft); color: var(--accent); font-size: 12px; text-align: center; }
+    main { padding: 24px 0 60px; }
+    .panel { display: none; } .panel.on { display: block; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; }
+    h2 { font-size: 18px; margin: 0 0 4px; }
+    .lead { color: var(--muted); margin: 0 0 20px; font-size: 14px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+    .field { margin-bottom: 16px; }
+    input, select, textarea { width: 100%; font: inherit; padding: 10px 12px; border: 1px solid var(--line);
+      border-radius: 8px; background: #fff; color: var(--ink); }
+    input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+    textarea { min-height: 140px; resize: vertical; }
+    .hint { font-size: 12.5px; color: var(--muted); margin-top: 4px; }
+    .actions { display: flex; align-items: center; gap: 12px; justify-content: flex-end; }
+    .btn { border: 0; border-radius: 8px; padding: 10px 18px; font: inherit; font-weight: 600; cursor: pointer;
+      background: var(--accent); color: var(--accent-ink); }
+    .btn:disabled { opacity: .55; cursor: wait; }
+    .btn.ghost { background: none; color: var(--muted); border: 1px solid var(--line); font-weight: 500; }
+    .btn.small { padding: 6px 12px; font-size: 13px; }
+    .notice { padding: 12px 14px; border-radius: 8px; margin-bottom: 16px; font-size: 14px; display: none; }
+    .notice.on { display: block; }
+    .notice.ok { background: var(--ok-soft); color: var(--ok); }
+    .notice.err { background: var(--danger-soft); color: var(--danger); }
+    .rr { display: flex; gap: 10px; align-items: flex-start; background: var(--accent-soft); color: #2a3f8f;
+      padding: 12px 14px; border-radius: 8px; font-size: 13.5px; margin-bottom: 20px; }
+    .filters { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+    .chip { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 5px 12px;
+      font: inherit; font-size: 13px; cursor: pointer; color: var(--muted); }
+    .chip[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .list { display: flex; flex-direction: column; gap: 10px; }
+    .item { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); }
+    .item summary { list-style: none; cursor: pointer; padding: 14px 18px; display: grid;
+      grid-template-columns: 1fr auto; gap: 4px 16px; align-items: center; }
+    .item summary::-webkit-details-marker { display: none; }
+    .item .title { font-weight: 600; }
+    .item .meta { color: var(--muted); font-size: 13px; grid-column: 1; }
+    .badge { font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; grid-row: 1 / span 2;
+      grid-column: 2; white-space: nowrap; }
+    .b-Aguardando { background: var(--warn-soft); color: var(--warn); }
+    .b-Respondido { background: var(--ok-soft); color: var(--ok); }
+    .b-Cancelado { background: #eef0f3; color: var(--muted); }
+    .alta { color: var(--danger); font-weight: 600; }
+    .body { padding: 0 18px 18px; border-top: 1px solid var(--line); }
+    .body h4 { margin: 16px 0 6px; font-size: 12.5px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+    .body p { margin: 0; white-space: pre-wrap; word-break: break-word; }
+    .answer { background: var(--ok-soft); border-radius: 8px; padding: 12px 14px; }
+    .reply { margin-top: 16px; display: grid; grid-template-columns: 1fr 170px; gap: 12px; }
+    .reply textarea { min-height: 110px; grid-column: 1 / -1; }
+    .empty { text-align: center; color: var(--muted); padding: 40px 0; }
+    .loading { text-align: center; color: var(--muted); padding: 80px 0; }
+    .denied { max-width: 480px; margin: 80px auto; text-align: center; }
+    @media (max-width: 720px) {
+      .grid { grid-template-columns: 1fr; }
+      .reply { grid-template-columns: 1fr; }
+      .user span { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div class="top">
+        <div class="brand">Apoio Interno N2<small>Suporte Técnico</small></div>
+        <div class="user" id="user"></div>
+      </div>
+      <nav role="tablist" id="tabs" hidden>
+        <button role="tab" data-tab="novo" aria-selected="true">Novo pedido</button>
+        <button role="tab" data-tab="meus" aria-selected="false">Meus pedidos <span class="count" id="c-meus">0</span></button>
+        <button role="tab" data-tab="atrib" aria-selected="false" id="tab-atrib" hidden>Atribuídos a mim <span class="count" id="c-atrib">0</span></button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div id="loading" class="loading">Carregando…</div>
+    <div id="denied" class="denied" hidden></div>
+
+    <!-- NOVO PEDIDO -->
+    <section class="panel" id="p-novo">
+      <div id="n-novo" class="notice"></div>
+      <form class="card" id="form" novalidate>
+        <h2>Pedir apoio ao N2</h2>
+        <p class="lead">Descreva o que você precisa. Quanto mais contexto, mais rápida a resposta.</p>
+        <div class="rr">
+          <span aria-hidden="true">↻</span>
+          <span>Os pedidos são distribuídos automaticamente entre os N2, em rodízio. Você recebe a resposta aqui e por e-mail.</span>
+        </div>
+        <div class="grid">
+          <div class="field"><label for="area">Sua área</label><select id="area" required></select></div>
+          <div class="field"><label for="categoria">Categoria</label><select id="categoria" required></select></div>
+          <div class="field"><label for="urgencia">Urgência</label><select id="urgencia"></select></div>
+        </div>
+        <div class="field">
+          <label for="assunto">Assunto</label>
+          <input id="assunto" maxlength="150" required placeholder="Ex.: Cliente não consegue emitir NFS-e">
+        </div>
+        <div class="field">
+          <label for="descricao">Descrição</label>
+          <textarea id="descricao" maxlength="5000" required
+            placeholder="O que está acontecendo, qual cliente/academia, o que já foi tentado e o que você precisa saber."></textarea>
+        </div>
+        <div class="field">
+          <label for="link">Link (opcional)</label>
+          <input id="link" type="url" maxlength="500" placeholder="https://">
+          <div class="hint">Print, vídeo, ticket ou documento que ajude o N2.</div>
+        </div>
+        <div class="actions">
+          <button type="reset" class="btn ghost">Limpar</button>
+          <button type="submit" class="btn" id="enviar">Enviar pedido</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- MEUS PEDIDOS -->
+    <section class="panel" id="p-meus">
+      <div id="n-meus" class="notice"></div>
+      <div class="filters" data-for="meus"></div>
+      <div class="list" id="l-meus"></div>
+    </section>
+
+    <!-- ATRIBUÍDOS A MIM (N2) -->
+    <section class="panel" id="p-atrib">
+      <div id="n-atrib" class="notice"></div>
+      <div class="filters" data-for="atrib"></div>
+      <div class="list" id="l-atrib"></div>
+    </section>
+  </main>
+
+<script>
+  const estado = { meus: [], atrib: [], filtro: { meus: 'Todos', atrib: 'Aguardando' } };
+  const $ = (id) => document.getElementById(id);
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, (c) =>
+      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+  function dataHora(iso) {
+    if (!iso) return '';
+    const d = new Date(iso);
+    return d.toLocaleDateString('pt-BR') + ' ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  }
+  function duracao(min) {
+    if (min == null) return '';
+    if (min < 60) return min + ' min';
+    const h = Math.floor(min / 60), m = min % 60;
+    return h + 'h' + (m ? String(m).padStart(2, '0') : '');
+  }
+  function aviso(onde, msg, tipo) {
+    const el = $('n-' + onde);
+    el.textContent = msg; el.className = 'notice on ' + tipo;
+    if (tipo === 'ok') setTimeout(() => { el.className = 'notice'; }, 7000);
+  }
+  function chamar(fn, ...args) {
+    return new Promise((ok, falha) =>
+      google.script.run.withSuccessHandler(ok).withFailureHandler(falha)[fn](...args));
+  }
+  function msgErro(e) { return (e && e.message ? e.message : String(e)).replace(/^Exception:\s*/, ''); }
+
+  function preencherSelect(id, opcoes, vazio) {
+    $(id).innerHTML = (vazio ? '<option value="">' + vazio + '</option>' : '') +
+      opcoes.map((o) => '<option>' + esc(o) + '</option>').join('');
+  }
+
+  // ---------- abas ----------
+  $('tabs').addEventListener('click', (ev) => {
+    const b = ev.target.closest('button[data-tab]');
+    if (b) abrirAba(b.dataset.tab);
+  });
+  function abrirAba(nome) {
+    document.querySelectorAll('#tabs button').forEach((b) => b.setAttribute('aria-selected', b.dataset.tab === nome));
+    document.querySelectorAll('.panel').forEach((p) => p.classList.toggle('on', p.id === 'p-' + nome));
+  }
+
+  // ---------- filtros ----------
+  function desenharFiltros(lista) {
+    const opcoes = ['Todos', 'Aguardando', 'Respondido'];
+    const box = document.querySelector('.filters[data-for="' + lista + '"]');
+    box.innerHTML = opcoes.map((o) =>
+      '<button class="chip" data-f="' + o + '" aria-pressed="' + (estado.filtro[lista] === o) + '">' + o + '</button>').join('');
+    box.onclick = (ev) => {
+      const b = ev.target.closest('[data-f]'); if (!b) return;
+      estado.filtro[lista] = b.dataset.f; desenharFiltros(lista); desenharLista(lista);
+    };
+  }
+
+  // ---------- listas ----------
+  function desenharLista(lista) {
+    const f = estado.filtro[lista];
+    const itens = estado[lista].filter((i) => f === 'Todos' || i.status === f);
+    $('c-' + lista).textContent = estado[lista].filter((i) => i.status === 'Aguardando').length;
+    const alvo = $('l-' + lista);
+    if (!itens.length) {
+      alvo.innerHTML = '<div class="empty">' + (lista === 'meus'
+        ? 'Nenhum pedido por aqui.' : 'Nenhum apoio ' + (f === 'Todos' ? '' : f.toLowerCase()) + ' atribuído a você.') + '</div>';
+      return;
+    }
+    alvo.innerHTML = itens.map((i) => cartao(i, lista)).join('');
+  }
+
+  function cartao(i, lista) {
+    const quem = lista === 'meus' ? 'N2: ' + esc(i.n2Nome) : esc(i.solNome) + ' · ' + esc(i.area);
+    const urg = i.urgencia === 'Alta' ? ' · <span class="alta">Urgência alta</span>' : '';
+    let corpo =
+      '<h4>Descrição</h4><p>' + esc(i.descricao) + '</p>' +
+      (i.link ? '<h4>Link</h4><p><a href="' + esc(i.link) + '" target="_blank" rel="noopener">' + esc(i.link) + '</a></p>' : '');
+
+    if (i.status === 'Respondido') {
+      corpo += '<h4>Resposta de ' + esc(i.n2Nome) + ' · ' + dataHora(i.respondidoEm) +
+        ' · em ' + duracao(i.tempoResposta) + '</h4><div class="answer"><p>' + esc(i.resposta) + '</p></div>';
+    } else if (i.status === 'Aguardando' && lista === 'meus') {
+      corpo += '<div class="actions" style="margin-top:16px"><button class="btn ghost small" data-cancelar="' +
+        esc(i.id) + '">Cancelar pedido</button></div>';
+    } else if (i.status === 'Aguardando' && lista === 'atrib') {
+      corpo += '<form class="reply" data-responder="' + esc(i.id) + '">' +
+        '<textarea name="resposta" placeholder="Sua resposta para ' + esc(i.solNome) + '" required></textarea>' +
+        '<div><label>Tempo dedicado (min, opcional)</label><input name="min" type="number" min="1" max="720" step="1"></div>' +
+        '<div class="actions" style="align-self:end"><button class="btn">Responder</button></div></form>';
+    }
+
+    return '<details class="item"' + (lista === 'atrib' && i.status === 'Aguardando' ? ' open' : '') + '>' +
+      '<summary><span class="title">' + esc(i.assunto) + '</span>' +
+      '<span class="badge b-' + esc(i.status) + '">' + esc(i.status) + '</span>' +
+      '<span class="meta">' + esc(i.id) + ' · ' + dataHora(i.abertoEm) + ' · ' + esc(i.categoria) + ' · ' + quem + urg + '</span>' +
+      '</summary><div class="body">' + corpo + '</div></details>';
+  }
+
+  // ---------- ações ----------
+  $('form').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const btn = $('enviar'); btn.disabled = true; btn.textContent = 'Enviando…';
+    const dados = {};
+    ['area', 'categoria', 'urgencia', 'assunto', 'descricao', 'link'].forEach((k) => { dados[k] = $(k).value; });
+    try {
+      const r = await chamar('aiCriarSolicitacao', dados);
+      estado.meus = r.meus; desenharLista('meus');
+      $('form').reset(); $('urgencia').value = 'Normal';
+      aviso('novo', 'Pedido ' + r.id + ' enviado. ' + r.n2Nome + ' vai te responder por aqui.', 'ok');
+    } catch (e) {
+      aviso('novo', msgErro(e), 'err');
+    } finally {
+      btn.disabled = false; btn.textContent = 'Enviar pedido';
+    }
+  });
+
+  $('l-meus').addEventListener('click', async (ev) => {
+    const b = ev.target.closest('[data-cancelar]'); if (!b) return;
+    if (!confirm('Cancelar este pedido?')) return;
+    b.disabled = true;
+    try {
+      const r = await chamar('aiCancelarSolicitacao', b.dataset.cancelar);
+      estado.meus = r.meus; desenharLista('meus'); aviso('meus', 'Pedido cancelado.', 'ok');
+    } catch (e) { aviso('meus', msgErro(e), 'err'); b.disabled = false; }
+  });
+
+  $('l-atrib').addEventListener('submit', async (ev) => {
+    const f = ev.target.closest('[data-responder]'); if (!f) return;
+    ev.preventDefault();
+    const btn = f.querySelector('button'); btn.disabled = true; btn.textContent = 'Enviando…';
+    try {
+      const r = await chamar('aiResponderSolicitacao', f.dataset.responder, f.resposta.value, f.min.value);
+      estado.atrib = r.atribuidos; desenharLista('atrib'); aviso('atrib', 'Resposta enviada.', 'ok');
+    } catch (e) {
+      aviso('atrib', msgErro(e), 'err'); btn.disabled = false; btn.textContent = 'Responder';
+    }
+  });
+
+  // ---------- início ----------
+  chamar('aiCarregarTela').then((d) => {
+    $('loading').hidden = true;
+    $('user').innerHTML = '<b>' + esc(d.usuario.nome) + '</b><span>' + esc(d.usuario.email) + '</span>';
+    preencherSelect('area', d.opcoes.AREAS, 'Selecione');
+    preencherSelect('categoria', d.opcoes.CATEGORIAS, 'Selecione');
+    preencherSelect('urgencia', d.opcoes.URGENCIAS);
+    estado.meus = d.meus; estado.atrib = d.atribuidos;
+    $('tabs').hidden = false;
+    if (d.usuario.ehN2) { $('tab-atrib').hidden = false; desenharFiltros('atrib'); desenharLista('atrib'); }
+    desenharFiltros('meus'); desenharLista('meus');
+    abrirAba(d.usuario.ehN2 && d.atribuidos.some((i) => i.status === 'Aguardando') ? 'atrib' : 'novo');
+  }).catch((e) => {
+    $('loading').hidden = true;
+    $('denied').hidden = false;
+    $('denied').innerHTML = '<h2>Sem acesso</h2><p class="lead">' + esc(msgErro(e)) + '</p>';
+  });
+</script>
+</body>
+</html>
