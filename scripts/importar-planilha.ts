@@ -93,6 +93,7 @@ async function inserir(c: pg.PoolClient, tabela: string, colunas: string[], linh
 async function main() {
   await migrar();
   await transacao(async c => {
+    await c.query("DELETE FROM estado WHERE chave = 'DEMO'");
     if (limpar) {
       await c.query('TRUNCATE respostas, apoios, agenda_blocos, tarefas, n2 RESTART IDENTITY CASCADE');
       console.log('Dados atuais apagados.');

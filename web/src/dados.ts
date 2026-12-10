@@ -5,14 +5,52 @@
 import type { ApoioPainel, BlocoAgenda, MembroEquipe, Painel, TarefaPainel } from '../../shared/tipos';
 import { deISO, hhmm, fmtMin, iniciais, iso, mesclar, minutosUteis, normalizar, primeiroNome } from './util';
 
-export const CORES = ['roxo', 'verde', 'ambar', 'rosa', 'azul', 'laranja'] as const;
+export const CORES = ['roxo', 'azul', 'rosa', 'ciano', 'indigo'] as const;
 /** Times da equipe N2, com cor fixa. */
-export const TIMES: [string, string][] = [['Fúria', 'roxo'], ['Eagles', 'ambar'], ['Ghosters', 'verde']];
+export const TIMES: [string, string][] = [['Fúria', 'roxo'], ['Eagles', 'azul'], ['Ghosters', 'rosa']];
 
 export type Apoio = ApoioPainel & { chave: string; dia: string };
 export type Tarefa = TarefaPainel & { chave: string };
 export interface Carga { agenda: number; manual: number; apoio: number; qtdApoios: number; cap: number; total: number; }
 export type ClasseApoio = 'ok' | 'atraso' | 'espera' | 'espera-atraso' | 'historico';
+
+/** Zona de carga pela ocupação (% da capacidade): leve, ideal, limite, acima, excesso. */
+export const ZONAS = ['Leve', 'Ideal', 'Limite', 'Acima', 'Excesso'] as const;
+export function zonaDe(pct: number): 1 | 2 | 3 | 4 | 5 {
+  if (pct < 50) return 1;
+  if (pct < 85) return 2;
+  if (pct <= 100) return 3;
+  if (pct <= 120) return 4;
+  return 5;
+}
+
+/** Tom de um valor frente à meta: verde, âmbar, laranja ou vermelho conforme a distância. */
+export type Tom = 't-verde' | 't-ambar' | 't-laranja' | 't-alerta' | '';
+export const corDoTom = (t: Tom) => ({ 't-verde': 'var(--z2)', 't-ambar': 'var(--z3)', 't-laranja': 'var(--z4)', 't-alerta': 'var(--z5)', '': 'var(--tinta-3)' })[t];
+/** Tempo de resposta (min) frente à meta. */
+export function tomTempo(v: number | null, meta: number): Tom {
+  if (v == null) return '';
+  if (v <= meta) return 't-verde';
+  if (v <= meta * 1.5) return 't-ambar';
+  if (v <= meta * 2) return 't-laranja';
+  return 't-alerta';
+}
+/** Fração respondida dentro da meta. */
+export function tomNaMeta(f: number | null): Tom {
+  if (f == null) return '';
+  if (f >= .8) return 't-verde';
+  if (f >= .65) return 't-ambar';
+  if (f >= .5) return 't-laranja';
+  return 't-alerta';
+}
+/** Insatisfeitos sobre o total de apoios: até 5% é normal (sem cor). */
+export function tomInsat(n: number, total: number): Tom {
+  if (!n || !total) return '';
+  const f = n / total;
+  if (f <= .05) return '';
+  if (f <= .1) return 't-ambar';
+  return 't-alerta';
+}
 
 export const chaveCor = (time: string, email: string) => (time ? `t:${normalizar(time)}` : `e:${email}`);
 export const apelidoDe = (n: Pick<MembroEquipe, 'apelido' | 'nome'>) => (n.apelido || primeiroNome(n.nome)).toUpperCase();

@@ -1,6 +1,6 @@
 import { useRef, useState, type CSSProperties } from 'react';
 import { useCtx } from '../contexto';
-import { apelidoDe, type ClasseApoio, type Dados } from '../dados';
+import { apelidoDe, tomTempo, ZONAS, zonaDe, type ClasseApoio, type Dados } from '../dados';
 import { Avatar, BarraOcup, Kpi, Legenda, Pessoa, type KpiProps } from '../componentes/Comuns';
 import { Calendario } from '../componentes/Calendario';
 import { Icone } from '../componentes/Icone';
@@ -15,7 +15,7 @@ interface Props {
 }
 
 export function VistaDia({ ativa, dia, diaN2, setDiaN2, irParaDia }: Props) {
-  const { dados: D, abrirN2 } = useCtx();
+  const { dados: D, abrirN2, abrirTarefa } = useCtx();
   const [cal, setCal] = useState(false);
   const titulo = useRef<HTMLButtonElement>(null);
   const p = D.params, agora = Date.now(), hoje = hojeISO();
@@ -29,20 +29,20 @@ export function VistaDia({ ativa, dia, diaN2, setDiaN2, irParaDia }: Props) {
   const aguardando = doDia.filter(a => a.status === 'Aguardando').length;
   const med = percentil(respondidos.filter(a => a.util != null).map(a => a.util!), .5);
   const antigo = D.filaItens(sel ? sel.email : '')[0];
-  let carga = 0, cap = 0;
-  chaves.forEach(k => { const c = D.cargaDia(k, dia); if (c.cap) { carga += c.total; cap += c.cap; } });
+  const eq = { agenda: 0, manual: 0, apoio: 0, cap: 0 };
+  chaves.forEach(k => { const c = D.cargaDia(k, dia); if (c.cap) { eq.agenda += c.agenda; eq.manual += c.manual; eq.apoio += c.apoio; eq.cap += c.cap; } });
+  const carga = eq.agenda + eq.manual + eq.apoio, cap = eq.cap;
   const m = p.metaMin;
 
   let kAntigo: KpiProps;
-  if (!antigo) kAntigo = { rot: 'Mais antigo aguardando', valor: '—', sub: 'Nenhum apoio aguardando', cs: 't-verde' };
+  if (!antigo) kAntigo = { rot: 'Mais antigo aguardando', valor: '—', sub: 'Nenhum apoio aguardando' };
   else if (antigo.espera <= m) kAntigo = { rot: 'Mais antigo aguardando', valor: fmtMin(antigo.espera), cv: 't-ambar', sub: `Estoura a meta em ${fmtMin(m - antigo.espera)}` };
-  else kAntigo = { rot: 'Mais antigo aguardando', valor: fmtMin(antigo.espera), cv: 't-alerta', sub: `Passou da meta há ${fmtMin(antigo.espera - m)}`, cs: 't-alerta' };
+  else kAntigo = { rot: 'Mais antigo aguardando', valor: fmtMin(antigo.espera), cv: 't-alerta', sub: `Passou da meta há ${fmtMin(antigo.espera - m)}` };
 
   return (
     <section className={`vista${ativa ? ' ativa' : ''}`} aria-labelledby="dia-titulo">
       <header className="cab">
         <div>
-          <p className="sobre">Visão do dia · {sel ? sel.nome : 'Geral'}</p>
           <div className="titulo-data">
             <h1>
               <button ref={titulo} type="button" className="titulo-botao" id="dia-titulo" title="Escolher outro dia"
@@ -61,40 +61,34 @@ export function VistaDia({ ativa, dia, diaN2, setDiaN2, irParaDia }: Props) {
         </div>
       </header>
 
-      <div className="painel filtro-n2" role="group" aria-label="Ver informações de">
-        <span className="rot">Ver informações de</span>
-        <button type="button" className="chip sem-avatar" aria-pressed={!sel} onClick={() => setDiaN2('')}><Icone nome="users" />Geral (equipe)</button>
+      <div className="filtro-n2" role="group" aria-label="Ver informações de">
+        <button type="button" className="chip sem-avatar" aria-pressed={!sel} onClick={() => setDiaN2('')}><Icone nome="users" />Equipe toda</button>
         {ativos.map(n => (
           <button key={n.email} type="button" className="chip" aria-pressed={sel === n} onClick={() => setDiaN2(n.email)}>
-            <Avatar chave={n.email} classe="mini" />{n.nome}
+            {n.nome}
           </button>
         ))}
-        <span className="nota">
-          {sel ? `Mostrando apenas ${sel.nome}` : ativos.length === 1 ? 'Mostrando o único N2 ativo' : `Mostrando os ${ativos.length} N2 ativos somados`}
-        </span>
+        <button className="btn primario btn-registrar" type="button" onClick={abrirTarefa}><Icone nome="plus" />Registrar tarefa</button>
       </div>
 
       <div className="kpis">
         <Kpi rot={dia === hoje ? 'Apoios hoje' : 'Apoios no dia'} valor={doDia.length}
           sub={`${respondidos.length} ${respondidos.length === 1 ? 'respondido' : 'respondidos'} · ${aguardando} aguardando`}
-          cs={aguardando ? 't-ambar' : ''} />
+          />
         <Kpi rot="Mediana de resposta" valor={med == null ? '—' : fmtMin(med)}
           sub={med == null ? 'Sem respostas registradas' : med <= m ? `Dentro da meta de ${fmtMin(m)}` : `Acima da meta de ${fmtMin(m)}`}
-          cs={med == null ? '' : med <= m ? 't-verde' : 't-alerta'} />
+          />
         <Kpi {...kAntigo} />
         <Kpi rot={sel ? 'Ocupação prevista' : 'Ocupação prevista da equipe'}
           valor={cap ? `${Math.round(carga / cap * 100)}%` : '—'}
-          cv={cap && carga > cap ? 't-alerta' : ''}
-          sub={cap ? `${fmtMin(carga)} de ${fmtMin(cap)} de capacidade` : 'Dia fora do expediente'} />
+          extra={cap ? <BarraOcup c={eq} compacta /> : null}
+          sub={cap ? `Zona ${ZONAS[zonaDe(carga / cap * 100) - 1].toLowerCase()} · ${fmtMin(carga)} de ${fmtMin(cap)}` : 'Dia fora do expediente'} />
       </div>
 
       <div className="grade-dia">
         <div className="painel">
           <div className="painel-cab">
-            <div>
-              <h2>Agenda do dia por N2</h2>
-              <p className="painel-sub">Agenda, apoios atendidos e tarefas registradas, das {fmtMin(p.expInicio)} às {fmtMin(p.expFim)}.</p>
-            </div>
+            <h2>Agenda do dia</h2>
             <Legenda />
           </div>
           <div className="lt-rolagem">
@@ -163,7 +157,7 @@ function LinhaDoTempo({ D, chaves, dia, agora }: { D: Dados; chaves: string[]; d
   const marcas: number[] = [];
   for (let h = h0; h <= h1; h += passo) marcas.push(h);
 
-  const minVisivel = 32 * 6e4; // largura mínima de um bloco, em tempo, para não sobrepor
+  const minVisivel = 14 * 6e4; // largura mínima de um bloco, em tempo, para não sobrepor
 
   return (
     <div className="lt" style={{ '--horas': horas } as CSSProperties}>
@@ -188,25 +182,18 @@ function LinhaDoTempo({ D, chaves, dia, agora }: { D: Dados; chaves: string[]; d
           x.faixa = faixa;
           return x;
         });
-        const altura = 6 + Math.max(1, fins.length) * 40;
-        const pct = c.cap ? Math.round(c.total / c.cap * 100) : null;
+        const altura = 8 + Math.max(1, fins.length) * 32;
         return (
           <div className="lt-raia" key={r.chave}>
             <div className="lt-rotulo">
-              <Pessoa chave={r.chave} />
-              {c.cap ? (
-                <>
-                  <div className="ocup-linha"><BarraOcup c={c} /><strong className={pct! > 100 ? 't-alerta' : ''}>{pct}%</strong></div>
-                  <span className="lt-horas">{fmtMin(c.total)} de {fmtMin(c.cap)}</span>
-                </>
-              ) : D.porEmail[r.chave] ? <span className="lt-horas">Dia fora do expediente</span>
-                : c.total ? <span className="lt-horas">{fmtMin(c.total)} estimados</span> : null}
-              {r.semHorario ? <span className="sem-horario">+ {fmtMin(r.semHorario)} em tarefas sem horário</span> : null}
+              <Pessoa chave={r.chave} semSub />
+              {c.cap ? <BarraOcup c={c} extra={r.semHorario ? `Inclui ${fmtMin(r.semHorario)} em tarefas sem horário.` : ''} /> : null}
             </div>
             <div className="lt-trilho" style={{ height: altura }}>
               {itens.map((it, i) => {
-                const estilo = { left: `${X(it.ini)}%`, width: `${Math.max(0, X(it.fim) - X(it.ini))}%`, top: 6 + it.faixa! * 40 };
-                const miolo = <><strong>{it.titulo}</strong><span>{it.hora}</span></>;
+                const estilo = { left: `${X(it.ini)}%`, width: `${Math.max(0, X(it.fim) - X(it.ini))}%`, top: 4 + it.faixa! * 32 };
+                // texto só quando cabe; blocos curtos ficam só com a cor (detalhe na dica)
+                const miolo = <><strong>{it.titulo}</strong><span>{hhmm(it.ini)}</span></>;
                 return it.tipo === 'apoio'
                   ? <button key={i} type="button" className={`bloco b-apoio ${it.classe}`} style={estilo} data-tip={it.tip} aria-label={it.tip} onClick={() => abrirApoio(it.linha!)}>{miolo}</button>
                   : <div key={i} className={`bloco b-${it.tipo}`} tabIndex={0} style={estilo} data-tip={it.tip} aria-label={it.tip}>{miolo}</div>;
@@ -226,37 +213,30 @@ function Fila({ email }: { email: string }) {
   const itens = D.filaItens(email);
   const atrasados = itens.filter(i => i.espera > p.metaMin).length;
   return (
-    <aside className="painel fila" aria-labelledby="fila-titulo">
+    <aside className="fila" aria-labelledby="fila-titulo">
       <div className="painel-cab">
         <h2 id="fila-titulo">Aguardando resposta</h2>
-        <span className={`contador ${atrasados ? 'alto' : itens.length ? 'ambar' : ''}`}>{itens.length}</span>
+        <span className={`contador ${atrasados ? 'alto' : ''}`}>{itens.length}</span>
       </div>
       <ol className="fila-lista">
         {!itens.length ? <li className="vazio">Nenhum apoio aguardando resposta.</li> : itens.map(({ a, espera }) => {
           const fr = espera / p.metaMin;
-          const cor = fr > 1 ? 'alerta' : fr >= .5 ? 'ambar' : 'verde';
           const n = D.porEmail[a.chave];
-          const mencao = n ? `@APOIO ${apelidoDe(n)}` : 'N2 não identificado';
-          const sub = [a.grupo, a.dia !== hojeISO() ? `desde ${deISO(a.dia).toLocaleDateString('pt-BR')}` : ''].filter(Boolean).join(' · ');
+          const tip = [a.cliente && `Cliente: ${a.cliente}`, a.grupo, n ? `@APOIO ${apelidoDe(n)}` : 'N2 não identificado',
+            a.insatisfeito && 'Cliente insatisfeito', a.dia !== hojeISO() && `Desde ${deISO(a.dia).toLocaleDateString('pt-BR')}`].filter(Boolean).join(' · ');
           return (
-            <li className="fila-card" key={a.linha}>
-              <div className="fc-topo">
-                <strong title={a.cliente ? `Cliente: ${a.cliente}` : ''}>{a.solicitante || a.cliente || 'Agente não informado'}</strong>
-                <span className={`fc-tempo ${fr > 1 ? 't-alerta' : fr >= .5 ? 't-ambar' : ''}`}>há {fmtMin(espera)}</span>
-              </div>
-              <span className="fc-grupo">{sub || a.cliente || ''}{a.insatisfeito && <> · <span className="fc-insat">insatisfeito</span></>}</span>
-              <div className="fc-barra" role="img" aria-label={`${Math.round(fr * 100)}% do prazo consumido`}>
-                <i style={{ width: `${Math.min(100, fr * 100)}%`, background: `var(--${cor})` }} />
-              </div>
-              <div className="fc-rodape">
-                <span className="tag-apoio">{mencao}</span>
-                <button className="btn pequeno" type="button" onClick={() => abrirApoio(a.linha)}>Abrir</button>
-              </div>
+            <li key={a.linha}>
+              <button type="button" className="fila-item" data-tip={tip} onClick={() => abrirApoio(a.linha)}>
+                <span className="fi-nome">{a.insatisfeito && <i className="fi-insat" aria-label="Cliente insatisfeito" />}{a.solicitante || a.cliente || 'Agente não informado'}</span>
+                <span className={`fi-tempo ${fr > 1 ? 't-alerta' : ''}`}>{fmtMin(espera)}</span>
+                <span className="fi-barra" role="img" aria-label={`${Math.round(fr * 100)}% do prazo consumido`}>
+                  <i className={fr > 1 ? 'estourou' : ''} style={{ width: `${Math.min(100, fr * 100)}%` }} />
+                </span>
+              </button>
             </li>
           );
         })}
       </ol>
-      {itens.length > 0 && <p className="fila-nota">A barra mostra quanto do prazo de {fmtMin(p.metaMin)} já foi consumido. Tempo contado só no expediente.</p>}
     </aside>
   );
 }

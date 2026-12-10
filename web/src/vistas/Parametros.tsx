@@ -52,11 +52,9 @@ export function VistaParametros({ ativa }: { ativa: boolean }) {
     <section className={`vista${ativa ? ' ativa' : ''}`} aria-labelledby="par-titulo">
       <header className="cab">
         <div>
-          <p className="sobre">Configuração</p>
           <h1 id="par-titulo">Parâmetros</h1>
-          <p className="cab-sub">Expediente, meta de resposta e opções do painel.</p>
         </div>
-        <button className="btn grande" type="button" disabled={lendo} onClick={ler30}>
+        <button className="btn" type="button" disabled={lendo} onClick={ler30}>
           <Icone nome="refresh" />{lendo ? 'Lendo…' : 'Ler agenda dos últimos 30 dias'}
         </button>
       </header>
@@ -70,12 +68,11 @@ export function VistaParametros({ ativa }: { ativa: boolean }) {
                 const mudou = editados[p.chave] !== undefined && editados[p.chave] !== p.valor;
                 return (
                   <tr key={p.chave}>
-                    <td>{p.chave}</td>
+                    <td data-tip={p.descricao}>{p.chave}</td>
                     <td>
                       <input value={valor} aria-label={p.chave}
                         onChange={ev => setEditados(e => ({ ...e, [p.chave]: ev.target.value }))}
                         onKeyDown={ev => { if (ev.key === 'Enter' && mudou) salvar(p); }} />
-                      <small>{p.descricao}</small>
                     </td>
                     <td>
                       <button className="btn primario" type="button" disabled={!mudou || salvando === p.chave} onClick={() => salvar(p)}>

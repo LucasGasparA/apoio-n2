@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useCtx } from '../contexto';
+import { tomInsat, tomNaMeta, tomTempo, ZONAS, zonaDe } from '../dados';
 import { BarraOcup, Kpi, Legenda, Pessoa } from '../componentes/Comuns';
 import { Calendario } from '../componentes/Calendario';
 import { Icone } from '../componentes/Icone';
@@ -68,7 +69,6 @@ export function VistaPeriodo({ ativa }: { ativa: boolean }) {
   tot.mediana = percentil(tot.resp, .5); tot.p90 = percentil(tot.resp, .9);
   tot.naMeta = tot.resp.length ? tot.resp.filter(v => v <= m).length / tot.resp.length : null;
   const totalTrab = tot.agenda + tot.manual + tot.apoio;
-  const naMetaRuim = tot.naMeta != null && tot.naMeta < .8;
 
   const celulas = (l: Linha) => {
     const total = l.agenda + l.manual + l.apoio;
@@ -76,14 +76,14 @@ export function VistaPeriodo({ ativa }: { ativa: boolean }) {
     const nulo = (v: unknown) => (v == null ? 'nulo' : '');
     return (
       <>
-        <td>{l.recebidos}{l.aguardando ? <span className="sub t-ambar">{l.aguardando} aguardando</span> : null}</td>
+        <td>{l.recebidos}</td>
         <td className={nulo(l.mediana)}>{l.mediana == null ? '—' : fmtMin(l.mediana)}</td>
-        <td className={`${nulo(l.p90)} ${l.p90 != null && l.p90 > m ? 'ruim' : ''}`}>{l.p90 == null ? '—' : fmtMin(l.p90)}</td>
-        <td className={`${nulo(l.naMeta)} ${l.naMeta != null && l.naMeta < .8 ? 'ruim' : ''}`}>{l.naMeta == null ? '—' : Math.round(l.naMeta * 100) + '%'}</td>
-        <td className={l.insat ? 'ruim' : ''}>{l.insat}</td>
+        <td className={`${nulo(l.p90)} forte ${tomTempo(l.p90, m)}`}>{l.p90 == null ? '—' : fmtMin(l.p90)}</td>
+        <td className={`${nulo(l.naMeta)} forte ${tomNaMeta(l.naMeta)}`}>{l.naMeta == null ? '—' : Math.round(l.naMeta * 100) + '%'}</td>
+        <td className={`forte ${tomInsat(l.insat, l.recebidos)}`}>{l.insat}</td>
         <td>{fmtMin(l.agenda)}</td><td>{fmtMin(l.manual)}</td><td>{fmtMin(l.apoio)}</td>
         <td>{pct == null ? <span className="t-suave">—</span>
-          : <span className="ocup-cel"><BarraOcup c={l} /><strong className={pct > 100 ? 't-alerta' : ''}>{pct}%</strong></span>}</td>
+          : <span className="ocup-cel"><BarraOcup c={l} /></span>}</td>
       </>
     );
   };
@@ -102,7 +102,6 @@ export function VistaPeriodo({ ativa }: { ativa: boolean }) {
     <section className={`vista${ativa ? ' ativa' : ''}`} aria-labelledby="per-titulo">
       <header className="cab">
         <div>
-          <p className="sobre">Visão do período</p>
           <h1 id="per-titulo">{tituloPeriodo(ini, fim)}</h1>
         </div>
         <div className="cab-acoes">
@@ -116,7 +115,7 @@ export function VistaPeriodo({ ativa }: { ativa: boolean }) {
           {cal && <Calendario ancora={btnPers} onFechar={foco => { setCal(false); if (foco) btnPers.current?.focus(); }}
             opcoes={{ intervalo: true, ini, fim, max: hoje, aoAplicar: (a, b) => { setPers([a, b]); setPeriodo('pers'); } }} />}
           <Select compacto ariaLabel="Filtrar N2" value={filtro} onChange={setFiltroN2}
-            opcoes={[{ value: '', label: 'Todos os N2', cor: 'verde' },
+            opcoes={[{ value: '', label: 'Todos os N2' },
               ...todas.map(k => ({ value: k, label: D.nomeDe(k), avatar: D.avatarTxt(k), cor: D.corDe(k) }))]} />
         </div>
       </header>
@@ -124,15 +123,16 @@ export function VistaPeriodo({ ativa }: { ativa: boolean }) {
       <div className="kpis seis">
         <Kpi rot="Apoios" valor={tot.recebidos} sub={tot.aguardando ? `${tot.aguardando} aguardando` : 'Nenhum aguardando'} cs={tot.aguardando ? 't-ambar' : ''} />
         <Kpi rot="Mediana de resposta" valor={tot.mediana == null ? '—' : fmtMin(tot.mediana)} sub={`Meta: ${fmtMin(m)}`}
-          cs={tot.mediana == null ? '' : tot.mediana <= m ? 't-verde' : 't-alerta'} />
-        <Kpi rot="90% respondidos em até" valor={tot.p90 == null ? '—' : fmtMin(tot.p90)} cv={tot.p90 != null && tot.p90 > m ? 't-alerta' : ''}
+          cs={tomTempo(tot.mediana, m)} />
+        <Kpi rot="90% respondidos em até" valor={tot.p90 == null ? '—' : fmtMin(tot.p90)} cv={tot.p90 != null && tot.p90 > m ? tomTempo(tot.p90, m) : ''}
           sub={tot.p90 == null ? 'Sem respostas registradas' : tot.p90 > m ? `Acima da meta de ${fmtMin(m)}` : `Dentro da meta de ${fmtMin(m)}`} />
         <Kpi rot="Respondidos na meta" valor={tot.naMeta == null ? '—' : `${Math.round(tot.naMeta * 100)}%`}
-          extra={tot.naMeta == null ? null : <span className="kpi-barra"><i style={{ width: `${tot.naMeta * 100}%`, background: `var(--${naMetaRuim ? 'alerta' : 'verde'})` }} /></span>} />
-        <Kpi rot="Insatisfeitos" valor={tot.insat} cv={tot.insat ? 't-alerta' : ''}
+          extra={tot.naMeta == null ? null : <span className="kpi-barra"><i style={{ width: `${tot.naMeta * 100}%`, background: tomNaMeta(tot.naMeta) === 't-alerta' ? 'var(--perigo)' : 'var(--acento)' }} /></span>} />
+        <Kpi rot="Insatisfeitos" valor={tot.insat} cv={tomInsat(tot.insat, tot.recebidos)}
           sub={tot.recebidos ? `${pctFmt(tot.insat / tot.recebidos * 100)}% dos apoios` : 'Sem apoios no período'} />
         <Kpi rot={filtro ? 'Ocupação' : 'Ocupação da equipe'} valor={tot.cap ? `${Math.round(totalTrab / tot.cap * 100)}%` : '—'}
-          sub={`${Math.round(totalTrab / 60)}h de trabalho no período`} />
+          extra={tot.cap ? <BarraOcup c={tot} compacta /> : null}
+          sub={tot.cap ? `Zona ${ZONAS[zonaDe(totalTrab / tot.cap * 100) - 1].toLowerCase()} · ${Math.round(totalTrab / 60)}h no período` : `${Math.round(totalTrab / 60)}h de trabalho no período`} />
       </div>
 
       <div className="pilha">
@@ -143,7 +143,7 @@ export function VistaPeriodo({ ativa }: { ativa: boolean }) {
               {!linhas.length ? <tbody><tr><td className="vazio">Nenhum N2 no período.</td></tr></tbody> : (
                 <>
                   <thead><tr><th>N2</th><th>Apoios</th><th>Mediana</th><th>90% em até</th><th>Na meta</th><th>Insatisfeitos</th><th>Agenda</th><th>Tarefas</th><th>Apoios (estim.)</th><th>Ocupação</th></tr></thead>
-                  <tbody>{linhas.map(l => <tr key={l.k}><td><Pessoa chave={l.k} /></td>{celulas(l)}</tr>)}</tbody>
+                  <tbody>{linhas.map(l => <tr key={l.k}><td><Pessoa chave={l.k} semSub /></td>{celulas(l)}</tr>)}</tbody>
                   {linhas.length > 1 && <tfoot><tr><td>Total da equipe</td>{celulas(tot)}</tr></tfoot>}
                 </>
               )}
@@ -152,33 +152,25 @@ export function VistaPeriodo({ ativa }: { ativa: boolean }) {
         </div>
         <div className="duas">
           <div className="painel">
-            <div className="painel-cab" style={{ marginBottom: 12 }}>
-              <div>
-                <h2>Trabalho por dia</h2>
-                <p className="painel-sub">Agenda, tarefas e apoios estimados frente à capacidade da equipe.</p>
-              </div>
+            <div className="painel-cab">
+              <h2>Trabalho por dia</h2>
+              <Legenda capacidade />
             </div>
-            <Legenda capacidade style={{ marginBottom: 18 }} />
             <GraficoDias dias={dias} chaves={chaves} />
           </div>
           <div className="painel">
             <div className="painel-cab">
-              <div>
-                <h2>Tempo até a resposta</h2>
-                <p className="painel-sub">{tot.resp.length
-                  ? `${tot.resp.length} ${tot.resp.length === 1 ? 'apoio respondido' : 'apoios respondidos'} · meta de ${fmtMin(m)} no expediente`
-                  : 'Ainda não há apoios com resposta registrada neste período.'}</p>
-              </div>
+              <h2>Tempo até a resposta</h2>
             </div>
             <TempoResposta resp={tot.resp} m={m} />
           </div>
         </div>
         <div className="tres">
-          <Ranking titulo="Quem mais pede apoio" itens={contar('solicitante')} cor="var(--verde)" todos="Ver todos"
+          <Ranking titulo="Quem mais pede apoio" itens={contar('solicitante')} cor="var(--serie-apoio)" todos="Ver todos"
             expandido={expandir.solic} alternar={() => setExpandir(e => ({ ...e, solic: !e.solic }))} vazio="Sem apoios no período." />
-          <Ranking titulo="Apoios por grupo" itens={contar('grupo')} cor="var(--roxo)" todos="Ver todos"
+          <Ranking titulo="Apoios por grupo" itens={contar('grupo')} cor="var(--serie-apoio)" todos="Ver todos"
             expandido={expandir.grupo} alternar={() => setExpandir(e => ({ ...e, grupo: !e.grupo }))} vazio="Sem apoios no período." />
-          <Ranking titulo="Tarefas por categoria" itens={Object.entries(cats).sort((a, b) => b[1] - a[1])} cor="var(--ambar)" fmt={fmtMin} todos="Ver todas"
+          <Ranking titulo="Tarefas por categoria" itens={Object.entries(cats).sort((a, b) => b[1] - a[1])} cor="var(--serie-tarefa)" fmt={fmtMin} todos="Ver todas"
             expandido={expandir.cat} alternar={() => setExpandir(e => ({ ...e, cat: !e.cat }))}
             vazio={<>Nenhuma tarefa registrada.<br /><button className="btn" type="button" onClick={abrirTarefa}><Icone nome="plus" />Registrar tarefa</button></>} />
         </div>
@@ -248,12 +240,12 @@ function TempoResposta({ resp, m }: { resp: number[]; m: number }) {
   return (
     <>
       <div className="dist-grupo">
-        <p className="dist-titulo t-verde">Dentro da meta · {pDentro}%</p>
-        <ListaBarras itens={dentro} cor="var(--verde)" max={total} fmt={n => `${pct(n)}%`} />
+        <p className="dist-titulo">Dentro da meta · {pDentro}%</p>
+        <ListaBarras itens={dentro} cor="var(--acento)" max={total} fmt={n => `${pct(n)}%`} />
       </div>
       <div className="dist-grupo">
-        <p className="dist-titulo t-laranja">Fora da meta · {100 - pDentro}%</p>
-        <ListaBarras itens={fora} cor="var(--laranja)" max={total} fmt={n => `${pct(n)}%`} />
+        <p className="dist-titulo">Fora da meta · {100 - pDentro}%</p>
+        <ListaBarras itens={fora} cor="var(--tinta-3)" max={total} fmt={n => `${pct(n)}%`} />
       </div>
     </>
   );

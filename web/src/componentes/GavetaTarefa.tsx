@@ -77,7 +77,7 @@ function FormTarefa({ onFechar, n2Inicial, dataInicial }: Props) {
   return (
     <form className="gaveta-form" noValidate onSubmit={salvar}>
       <div className="gaveta-cab">
-        <div><h2 id="dlg-tarefa-titulo">Registrar tarefa</h2><p>O tempo entra na ocupação do N2 no Dia e no Período.</p></div>
+        <div><h2 id="dlg-tarefa-titulo">Registrar tarefa</h2></div>
         <BotaoFechar onClick={onFechar} />
       </div>
       <div className="gaveta-corpo">

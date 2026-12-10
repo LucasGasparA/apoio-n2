@@ -42,7 +42,7 @@ export function Login({ clientId, onEntrar, erroInicial }: { clientId: string | 
           try { onEntrar(await api.entrar(credential)); } catch (e) { setErro(mensagemErro(e)); }
         }
       });
-      window.google!.accounts.id.renderButton(botao.current!, { theme: 'filled_black', size: 'large', shape: 'pill', text: 'signin_with', locale: 'pt-BR' });
+      window.google!.accounts.id.renderButton(botao.current!, { theme: 'outline', size: 'large', shape: 'pill', text: 'signin_with', locale: 'pt-BR' });
     }).catch(e => setErro(mensagemErro(e)));
   }, [clientId]);
 
@@ -50,9 +50,7 @@ export function Login({ clientId, onEntrar, erroInicial }: { clientId: string | 
     <div className="login">
       <div className="login-card">
         <div className="marca">
-          <div className="marca-icone" aria-hidden="true">
-            <svg width="18" height="18" viewBox="0 0 18 18"><rect x="2" y="3" width="11" height="2.6" rx="1.3" fill="var(--roxo)" /><rect x="2" y="7.7" width="14" height="2.6" rx="1.3" fill="var(--verde)" /><rect x="2" y="12.4" width="7" height="2.6" rx="1.3" fill="var(--ambar)" /></svg>
-          </div>
+          <span className="marca-lockup"><img className="marca-logo" src="/logo-marca.png" alt="" aria-hidden="true" /><img className="marca-next" src="/logo-next.png" alt="Next" /></span>
           <div className="marca-texto" style={{ textAlign: 'left' }}><strong>Carga N2</strong><span>Gestão de carga do suporte</span></div>
         </div>
         <p>Entre com a sua conta Google corporativa para acessar o painel.</p>

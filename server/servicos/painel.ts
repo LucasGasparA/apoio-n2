@@ -32,6 +32,7 @@ export async function getPainel(inicioISO: unknown, fimISO: unknown, usuario: st
     listarEquipe(pool, p.capacidade),
     lerEstado<SincAgenda>(pool, 'ULTIMA_SINC_AGENDA')
   ]);
+  const demo = (await lerEstado<boolean>(pool, 'DEMO')) === true;
 
   const apoios: ApoioPainel[] = apoiosR.rows.map(r => ({
     linha: r.id,
@@ -79,6 +80,7 @@ export async function getPainel(inicioISO: unknown, fimISO: unknown, usuario: st
     agenda,
     manuais,
     agendaSinc: sinc,
-    usuario
+    usuario,
+    demo
   };
 }

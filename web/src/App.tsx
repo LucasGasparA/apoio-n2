@@ -3,6 +3,7 @@ import { api, definirAoExpirar } from './api';
 import { Dados } from './dados';
 import { Contexto, type Ctx, type Vista } from './contexto';
 import { Login } from './Login';
+import { useTema } from './tema';
 import { Icone } from './componentes/Icone';
 import { Dica } from './componentes/Dica';
 import { GavetaN2 } from './componentes/GavetaN2';
@@ -34,7 +35,10 @@ export function App() {
 function Painel({ usuario, podeSair, onSair }: { usuario: Usuario; podeSair: boolean; onSair: () => void }) {
   const [dados, setDados] = useState<Dados | null>(null);
   const [carregando, setCarregando] = useState(0);
-  const [vista, setVista] = useState<Vista>('dia');
+  const [vista, setVista] = useState<Vista>(() => {
+    const h = location.hash.slice(1);
+    return h === 'periodo' || h === 'equipe' || h === 'parametros' ? h : 'dia';
+  });
   const [dia, setDia] = useState(hojeISO());
   const [diaN2, setDiaN2] = useState('');
   const [apoioAberto, setApoioAberto] = useState<number | null>(null);
@@ -42,6 +46,7 @@ function Painel({ usuario, podeSair, onSair }: { usuario: Usuario; podeSair: boo
   const [n2Editando, setN2Editando] = useState<string | null>(null);
   const [aviso, setAviso] = useState<{ texto: string; erro: boolean; visivel: boolean }>({ texto: '', erro: false, visivel: false });
   const [lendoAgenda, setLendoAgenda] = useState(false);
+  const [tema, setTema] = useTema();
   const faixa = useRef<[string, string] | null>(null);
   const dadosRef = useRef<Dados | null>(null);
   const timerAviso = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -93,7 +98,11 @@ function Painel({ usuario, podeSair, onSair }: { usuario: Usuario; podeSair: boo
     return () => clearInterval(t);
   }, [recarregar]);
 
-  const trocarVista = useCallback((v: Vista) => { setVista(v); window.scrollTo(0, 0); }, []);
+  const trocarVista = useCallback((v: Vista) => {
+    setVista(v);
+    history.replaceState(null, '', v === 'dia' ? location.pathname : `#${v}`);
+    window.scrollTo(0, 0);
+  }, []);
 
   const irParaDia = useCallback(async (d: string) => {
     const alvo = d > hojeISO() ? hojeISO() : d;
@@ -133,58 +142,49 @@ function Painel({ usuario, podeSair, onSair }: { usuario: Usuario; podeSair: boo
     abrirApoio: setApoioAberto, abrirTarefa, abrirN2
   }, [dados, vista, trocarVista, carregar, recarregar, avisar, abrirTarefa, abrirN2]);
 
-  const ativos = dados ? dados.equipe.filter(n => n.ativo).length : 0;
-  const s = dados?.bruto.agendaSinc;
+    const s = dados?.bruto.agendaSinc;
   const erros = s ? Object.entries(s.erros || {}) : [];
   const quando = s ? `${ddmm(new Date(s.quando))} às ${hhmm(s.quando)}` : '';
   const sinc = !s
-    ? { ponto: 'cinza', titulo: 'Agenda não lida', texto: 'A agenda ainda não foi lida. Use “Ler agora” para buscar a de hoje.', tip: undefined }
+    ? { ponto: 'cinza', tip: 'A agenda ainda não foi lida. Clique para ler a de hoje.' }
     : erros.length
-      ? { ponto: 'ambar', titulo: 'Agenda com falhas', texto: `Última leitura ${quando}. Não foi possível ler ${erros.length === 1 ? '1 agenda' : `${erros.length} agendas`}. Veja em Equipe.`, tip: erros.map(([e, r]) => `${dados!.nomeDe(e)}: ${r}`).join(' · ') }
-      : { ponto: '', titulo: 'Agenda sincronizada', texto: `Última leitura ${quando}. Leitura automática a cada hora.`, tip: undefined };
+      ? { ponto: 'erro', tip: `Última leitura ${quando}. Falhou: ${erros.map(([e, r]) => `${dados!.nomeDe(e)} (${r})`).join(', ')}. Clique para ler de novo.` }
+      : { ponto: '', tip: `Agenda lida ${quando}. Leitura automática a cada hora. Clique para ler agora.` };
+  const proximoTema = { claro: 'escuro', escuro: 'sistema', sistema: 'claro' } as const;
+  const iconeTema = { claro: 'sol', escuro: 'lua', sistema: 'tela' } as const;
+  const nomeTema = { claro: 'claro', escuro: 'escuro', sistema: 'automático' } as const;
 
-  const nav: [Vista, string, string][] = [['dia', 'calendar', 'Dia'], ['periodo', 'chart', 'Período'], ['equipe', 'users', 'Equipe'], ['parametros', 'settings', 'Parâmetros']];
+  const nav: [Vista, string][] = [['dia', 'Dia'], ['periodo', 'Período'], ['equipe', 'Equipe'], ['parametros', 'Parâmetros']];
 
   return (
     <>
       {carregando > 0 && <div className="progresso" />}
       <div className="app">
-        <aside className="lateral">
+        <header className="topo">
           <div className="marca">
-            <div className="marca-icone" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 18 18"><rect x="2" y="3" width="11" height="2.6" rx="1.3" fill="var(--roxo)" /><rect x="2" y="7.7" width="14" height="2.6" rx="1.3" fill="var(--verde)" /><rect x="2" y="12.4" width="7" height="2.6" rx="1.3" fill="var(--ambar)" /></svg>
-            </div>
-            <div className="marca-texto"><strong>Carga N2</strong><span>Gestão de carga do suporte</span></div>
+            <span className="marca-lockup"><img className="marca-logo" src="/logo-marca.png" alt="" aria-hidden="true" /><img className="marca-next" src="/logo-next.png" alt="Next" /></span>
+            {dados?.bruto.demo && <span className="demo-selo" data-tip="Números fictícios gerados por npm run demo. Somem ao importar a planilha.">Demonstração</span>}
           </div>
-          <button className="btn primario grande btn-registrar" type="button" onClick={abrirTarefa}><Icone nome="plus" />Registrar tarefa</button>
-          <nav className="nav" aria-label="Seções">
-            <p className="nav-rot">Visão</p>
-            <ul>
-              {nav.map(([v, ic, rot]) => (
-                <li key={v}>
-                  <button type="button" aria-current={vista === v ? 'page' : undefined} onClick={() => trocarVista(v)}>
-                    <Icone nome={ic} /><span className="txt">{rot}</span>
-                    {v === 'equipe' && ativos > 0 && <span className="badge">{ativos}</span>}
-                  </button>
-                </li>
-              ))}
-            </ul>
+          <nav className="abas" aria-label="Seções">
+            {nav.map(([v, rot]) => (
+              <button key={v} type="button" aria-current={vista === v ? 'page' : undefined} onClick={() => trocarVista(v)}>{rot}</button>
+            ))}
           </nav>
-          <div className="nav-rodape" style={{ marginTop: 'auto' }}>
-            <div className="sinc-card" data-tip={sinc.tip} style={{ marginTop: 0 }}>
-              <strong><span className={`ponto ${sinc.ponto}`} /><span>{dados ? sinc.titulo : 'Agenda'}</span></strong>
-              <p>{dados ? sinc.texto : 'Carregando…'}</p>
-              <button className="btn pequeno" type="button" disabled={lendoAgenda} onClick={lerAgenda}>
-                <Icone nome="refresh" /><span>{lendoAgenda ? 'Lendo…' : 'Ler agora'}</span>
-              </button>
-            </div>
-            <div className="usuario-card">
-              {usuario.foto ? <img src={usuario.foto} alt="" referrerPolicy="no-referrer" /> : <span className="avatar mini cor-cinza">{iniciais(usuario.nome)}</span>}
-              <span title={usuario.email}>{usuario.email}</span>
-              {podeSair && <button className="fechar" type="button" aria-label="Sair" title="Sair" onClick={sair}><Icone nome="sair" /></button>}
-            </div>
+          <div className="topo-acoes">
+            <button className="icone-btn" type="button" data-tip={sinc.tip} aria-label="Ler agenda agora" disabled={lendoAgenda} onClick={lerAgenda}>
+              <Icone nome="refresh" className={lendoAgenda ? 'girando' : ''} />
+              {sinc.ponto && <span className={`ponto ${sinc.ponto}`} />}
+            </button>
+            <button className="icone-btn" type="button" data-tip={`Tema ${nomeTema[tema]}`} aria-label={`Tema ${nomeTema[tema]}; trocar`} onClick={() => setTema(proximoTema[tema])}>
+              <Icone nome={iconeTema[tema]} />
+            </button>
+            {podeSair
+              ? <button className="icone-btn usuario" type="button" data-tip={`${usuario.email} · sair`} aria-label="Sair" onClick={sair}>
+                  {usuario.foto ? <img src={usuario.foto} alt="" referrerPolicy="no-referrer" /> : <span>{iniciais(usuario.nome)}</span>}
+                </button>
+              : <span className="icone-btn usuario" data-tip={usuario.email}><span>{iniciais(usuario.email)}</span></span>}
           </div>
-        </aside>
+        </header>
 
         <main className="conteudo"><div className="conteudo-in">
           {ctx ? (

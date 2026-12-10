@@ -18,6 +18,7 @@
     "demo": "tsx --env-file-if-exists=.env scripts/dados-demo.ts"
   },
   "dependencies": {
+    "@fontsource-variable/inter-tight": "^5.3.1",
     "cookie-parser": "^1.4.7",
     "express": "^5.1.0",
     "google-auth-library": "^10.1.0",

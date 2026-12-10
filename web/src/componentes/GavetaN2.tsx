@@ -44,9 +44,6 @@ function FormN2({ email, onFechar }: { email: string; onFechar: () => void }) {
     const h = Number(capOutro.replace(',', '.'));
     return h > 0 ? Math.round(h * 60) : null;
   })();
-  const padrao = `${fmtMin(p.capacidade)} por dia é o padrão da equipe (${p.capacidade} min).`;
-  const ajudaCap = capSel === p.capacidade ? padrao
-    : cap ? `Capacidade personalizada: ${fmtMin(cap)} por dia (${cap} min). ${padrao}` : 'Informe as horas por dia, entre 0,25 e 24.';
 
   const primeiro = primeiroNome(nome.trim()).toUpperCase();
   const apelidoPrevia = apelido.trim().toUpperCase() || primeiro || 'NOME';
@@ -73,7 +70,7 @@ function FormN2({ email, onFechar }: { email: string; onFechar: () => void }) {
   return (
     <form className="gaveta-form" noValidate onSubmit={salvar}>
       <div className="gaveta-cab">
-        <div><h2 id="n2-titulo">{n ? 'Editar N2' : 'Novo N2'}</h2><p>Os dados ficam disponíveis no Dia e no Período.</p></div>
+        <div><h2 id="n2-titulo">{n ? 'Editar N2' : 'Novo N2'}</h2></div>
         <BotaoFechar onClick={onFechar} />
       </div>
       <div className="gaveta-corpo">
@@ -87,7 +84,6 @@ function FormN2({ email, onFechar }: { email: string; onFechar: () => void }) {
         <div className="campo">
           <label htmlFor="n2-email">E-mail corporativo</label>
           <input id="n2-email" ref={refEmail} type="email" required autoComplete="off" placeholder="nome@nextfit.com.br" value={mail} onChange={e => setMail(e.target.value)} />
-          <span className="ajuda">Usado para ler a agenda e reconhecer os apoios.</span>
         </div>
         <div className="campo">
           <span className="rotulo" id="n2-cap-rot">Capacidade diária</span>
@@ -97,13 +93,11 @@ function FormN2({ email, onFechar }: { email: string; onFechar: () => void }) {
           </div>
           <input ref={refOutro} type="number" min="0.25" max="24" step="0.25" inputMode="decimal" placeholder="Horas por dia, ex.: 7,5"
             aria-label="Horas por dia" hidden={capSel !== 'outro'} value={capOutro} onChange={e => setCapOutro(e.target.value)} />
-          <span className="ajuda">{ajudaCap}</span>
         </div>
         <div className="campo">
           <label htmlFor="n2-apelido">Apelido <span className="opc">(opcional)</span></label>
           <div className="prefixado"><span className="prefixo">@APOIO</span>
             <input id="n2-apelido" autoComplete="off" placeholder={primeiro || 'AFONSO'} value={apelido} onChange={e => setApelido(e.target.value)} /></div>
-          <span className="ajuda">Nome usado nas menções de apoio. Em branco, vale o primeiro nome.</span>
         </div>
         <div className="previa" aria-live="polite">
           <p className="previa-rot">Pré-visualização</p>

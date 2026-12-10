@@ -66,13 +66,9 @@ export function VistaEquipe({ ativa }: { ativa: boolean }) {
     <section className={`vista${ativa ? ' ativa' : ''}`} aria-labelledby="eq-titulo">
       <header className="cab">
         <div>
-          <p className="sobre">Cadastro</p>
           <h1 id="eq-titulo">Equipe N2</h1>
-          <p className="cab-sub">{ativos.length
-            ? `${ativos.length} N2 ${ativos.length === 1 ? 'ativo' : 'ativos'} · capacidade total de ${fmtMin(capTotal)} por dia`
-            : 'Nenhum N2 ativo'}</p>
         </div>
-        <button className="btn claro grande" type="button" onClick={() => abrirN2('')}><Icone nome="plus" />Adicionar N2</button>
+        <button className="btn primario" type="button" onClick={() => abrirN2('')}><Icone nome="plus" />Adicionar N2</button>
       </header>
 
       <div className="painel tabela">
@@ -117,25 +113,12 @@ export function VistaEquipe({ ativa }: { ativa: boolean }) {
         </div>
       </div>
 
-      <div className="info-cards">
-        <div className="painel info-card">
-          <span className="info-icone"><Icone nome="at" /></span>
-          <div>
-            <h3>Como os apoios são reconhecidos</h3>
-            <p>Cada apoio que menciona <code>@APOIO</code> seguido do apelido é atribuído ao N2. Sem apelido, vale o primeiro nome.</p>
-          </div>
+      {erros.length > 0 && (
+        <div className="alerta-agenda">
+          <strong>Agendas que não puderam ser lidas</strong>
+          <ul>{erros.map(([e, r]) => <li key={e}>{D.nomeDe(e)}: {r}. Peça para compartilhar a agenda com a conta de serviço do painel, ao menos com “ver livre/ocupado”.</li>)}</ul>
         </div>
-        <div className="painel info-card">
-          <span className="info-icone verde"><Icone nome="calendar" /></span>
-          <div>
-            <h3>Leitura da agenda</h3>
-            <p>A agenda de cada N2 é lida pelo e-mail cadastrado, de hora em hora. O status fica sempre visível no rodapé do menu lateral.</p>
-            {erros.length > 0 && (
-              <ul>{erros.map(([e, r]) => <li key={e}>{D.nomeDe(e)}: {r}. Peça para compartilhar a agenda com a conta de serviço do painel, ao menos com “ver livre/ocupado”.</li>)}</ul>
-            )}
-          </div>
-        </div>
-      </div>
+      )}
 
       {menu && nMenu && (
         <div className="menu" role="menu" ref={menuRef} style={{ top: menu.top, left: menu.left }}>

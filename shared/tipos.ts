@@ -67,6 +67,8 @@ export interface Painel {
   manuais: TarefaPainel[];
   agendaSinc: SincAgenda | null;
   usuario: string;
+  /** Banco preenchido pelo gerador de dados fictícios (npm run demo). */
+  demo: boolean;
 }
 
 export interface Usuario { email: string; nome: string; foto?: string; }

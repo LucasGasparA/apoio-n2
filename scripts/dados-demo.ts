@@ -91,6 +91,27 @@ async function main() {
         }
       }
     }
+    // hoje: apoios aguardando (um já passou da meta) e N2 em zonas mais altas, para mostrar todos os estados
+    const hojeIso = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}-${String(hoje.getDate()).padStart(2, '0')}`;
+    const esperando: [number, number, string][] = [[0, 55, 'Ana Ribeiro'], [1, 21, 'Bruno Teixeira'], [2, 7, 'Carla Nunes']];
+    for (const [idx, min, quem] of esperando) {
+      const n = equipe[idx];
+      await c.query(
+        `INSERT INTO apoios (conversation_id, id_interacao, mensagem, nome_cliente, grupo, nome_agente, criado_em, n2_email, n2_nome, insatisfeito, status)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'Aguardando')`,
+        [`demo-c${conv}`, `demo-i${conv++}`, `@APOIO ${n.nome.split(' ')[0].toUpperCase()}\nDescrição: ${escolha(temas)}\nCliente insatisfeito: ${idx === 0 ? 'Sim' : 'Não'}`,
+          escolha(clientes), escolha(grupos), quem, new Date(agora - min * 6e4), n.email, n.nome, idx === 0 ? 'Sim' : 'Não']
+      );
+    }
+    for (const [idx, dur, cat] of [[0, 210, 'Desenvolvimento'], [1, 120, 'Treinamento']] as [number, number, string][]) {
+      const n = equipe[idx];
+      await c.query(
+        `INSERT INTO tarefas (id, data, inicio, n2_nome, n2_email, time, categoria, descricao, duracao_min, registrado_em, registrado_por)
+         VALUES ($1,$2,NULL,$3,$4,$5,$6,'',$7,now(),'demo')`,
+        [idCurto(), hojeIso, n.nome, n.email, n.time, cat, dur]
+      );
+    }
+    await gravarEstado(c, 'DEMO', true);
     await c.query("UPDATE apoios SET insatisfeito = CASE WHEN mensagem ILIKE '%insatisfeito: Sim%' THEN 'Sim' ELSE 'Não' END");
     await gravarEstado(c, 'ULTIMA_SINC_AGENDA', { quando: agora - 17 * 6e4, erros: {} });
   });
