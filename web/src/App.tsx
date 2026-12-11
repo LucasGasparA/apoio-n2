@@ -157,8 +157,7 @@ function Painel({ usuario, podeSair, onSair }: { usuario: Usuario; podeSair: boo
   const nomeTema = { claro: 'claro', escuro: 'escuro', sistema: 'automático' } as const;
 
   const admin = usuario.papel === 'admin';
-  const nav: [Vista, string][] = [['dia', 'Dia'], ['periodo', 'Período'], ['equipe', 'Equipe'], ['parametros', 'Parâmetros'],
-    ...(admin ? [['acessos', 'Acessos'] as [Vista, string]] : [])];
+  const nav: [Vista, string][] = [['dia', 'Dia'], ['periodo', 'Período'], ['equipe', 'Equipe'], ['parametros', 'Parâmetros']];
 
   return (
     <>
@@ -166,7 +165,7 @@ function Painel({ usuario, podeSair, onSair }: { usuario: Usuario; podeSair: boo
       <div className="app">
         <header className="topo">
           <div className="marca">
-            <span className="marca-lockup"><img className="marca-logo" src="/logo-marca.png" alt="" aria-hidden="true" /><img className="marca-next" src="/logo-next.png" alt="Next" /></span>
+            <strong className="marca-nome">Carga N2</strong>
             {dados?.bruto.demo && <span className="demo-selo" data-tip="Números fictícios gerados por npm run demo. Somem ao importar a planilha.">Demonstração</span>}
           </div>
           <nav className="abas" aria-label="Seções">
@@ -182,11 +181,7 @@ function Painel({ usuario, podeSair, onSair }: { usuario: Usuario; podeSair: boo
             <button className="icone-btn" type="button" data-tip={`Tema ${nomeTema[tema]}`} aria-label={`Tema ${nomeTema[tema]}; trocar`} onClick={() => setTema(proximoTema[tema])}>
               <Icone nome={iconeTema[tema]} />
             </button>
-            {podeSair
-              ? <button className="icone-btn usuario" type="button" data-tip={`${usuario.email} · sair`} aria-label="Sair" onClick={sair}>
-                  {usuario.foto ? <img src={usuario.foto} alt="" referrerPolicy="no-referrer" /> : <span>{iniciais(usuario.nome)}</span>}
-                </button>
-              : <span className="icone-btn usuario" data-tip={usuario.email}><span>{iniciais(usuario.email)}</span></span>}
+            <MenuUsuario usuario={usuario} admin={admin} podeSair={podeSair} onAcessos={() => trocarVista('acessos')} onSair={sair} />
           </div>
         </header>
 
@@ -211,5 +206,36 @@ function Painel({ usuario, podeSair, onSair }: { usuario: Usuario; podeSair: boo
       <Dica />
       <div className={`aviso${aviso.visivel ? ' visivel' : ''}${aviso.erro ? ' erro' : ''}`} role="status" aria-live="polite">{aviso.texto}</div>
     </>
+  );
+}
+
+function MenuUsuario({ usuario, admin, podeSair, onAcessos, onSair }: { usuario: Usuario; admin: boolean; podeSair: boolean; onAcessos: () => void; onSair: () => void }) {
+  const [aberto, setAberto] = useState(false);
+  const caixa = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!aberto) return;
+    const fora = (e: MouseEvent) => { if (!caixa.current?.contains(e.target as Node)) setAberto(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setAberto(false); };
+    document.addEventListener('mousedown', fora);
+    document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('mousedown', fora); document.removeEventListener('keydown', esc); };
+  }, [aberto]);
+  const escolher = (f: () => void) => () => { setAberto(false); f(); };
+  return (
+    <div className="menu-usuario" ref={caixa}>
+      <button className="icone-btn usuario" type="button" aria-label="Minha conta" aria-haspopup="menu" aria-expanded={aberto} onClick={() => setAberto(a => !a)}>
+        {usuario.foto ? <img src={usuario.foto} alt="" referrerPolicy="no-referrer" /> : <span>{iniciais(usuario.nome || usuario.email)}</span>}
+      </button>
+      {aberto && (
+        <div className="menu menu-conta" role="menu">
+          <div className="menu-conta-quem">
+            <strong>{usuario.nome}</strong>
+            <span>{usuario.email}</span>
+          </div>
+          {admin && <button type="button" role="menuitem" onClick={escolher(onAcessos)}><Icone nome="users" />Acessos e permissões</button>}
+          {podeSair && <button type="button" role="menuitem" className="perigo" onClick={escolher(onSair)}><Icone nome="sair" />Sair</button>}
+        </div>
+      )}
+    </div>
   );
 }

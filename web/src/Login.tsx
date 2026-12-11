@@ -49,9 +49,7 @@ export function Login({ clientId, onEntrar, erroInicial }: { clientId: string | 
   return (
     <div className="login">
       <div className="login-moldura">
-        <span className="login-lockup" role="img" aria-label="Next Fit">
-          <img src="/logo-marca.png" alt="" /><img src="/logo-next.png" alt="" />
-        </span>
+        <strong className="login-nome">Carga N2</strong>
         <main className="login-card">
           <h1>Bem-vindo(a) de volta</h1>
           <p>Acesse o Carga N2 com a sua conta Google da Next Fit.</p>
