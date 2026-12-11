@@ -582,7 +582,7 @@ dialog.modal[open] { animation: surge .2s cubic-bezier(.16, 1, .3, 1); }
 }
 .login-card h1 { margin: 0 0 8px; font-size: 26px; line-height: 1.2; font-weight: 700; letter-spacing: -.02em; }
 .login-card > p { margin: 0 0 32px; color: var(--tinta-2); }
-.login-botao { min-height: 44px; display: flex; justify-content: center; }
+.login-botao { min-height: 44px; display: flex; justify-content: center; color-scheme: light; } /* o botão do Google é um iframe claro: com esquema escuro na página o Chrome pinta o fundo dele de branco */
 .login-erro { margin: 16px 0 0 !important; color: var(--perigo) !important; text-align: center; }
 .login-ajuda { margin: 32px 0 0; color: var(--tinta-2); }
 .login-copy { margin: 24px 0 0; font-size: var(--t-p); color: var(--tinta-3); }
