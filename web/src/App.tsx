@@ -14,7 +14,7 @@ import { VistaPeriodo } from './vistas/Periodo';
 import { VistaEquipe } from './vistas/Equipe';
 import { VistaParametros } from './vistas/Parametros';
 import { VistaAcessos } from './vistas/Acessos';
-import type { ConfigPublica, Usuario } from '../../shared/tipos';
+import type { ConexaoAgenda, ConfigPublica, Usuario } from '../../shared/tipos';
 import { ddmm, hhmm, hojeISO, iniciais, mensagemErro, somaDias } from './util';
 
 export function App() {
@@ -221,6 +221,8 @@ function MenuUsuario({ usuario, admin, podeSair, onAcessos, onSair }: { usuario:
     return () => { document.removeEventListener('mousedown', fora); document.removeEventListener('keydown', esc); };
   }, [aberto]);
   const escolher = (f: () => void) => () => { setAberto(false); f(); };
+  const [agenda, setAgenda] = useState<ConexaoAgenda | null>(null);
+  useEffect(() => { if (aberto && admin) api.conexaoAgenda().then(setAgenda).catch(() => setAgenda(null)); }, [aberto, admin]);
   return (
     <div className="menu-usuario" ref={caixa}>
       <button className="icone-btn usuario" type="button" aria-label="Minha conta" aria-haspopup="menu" aria-expanded={aberto} onClick={() => setAberto(a => !a)}>
@@ -233,6 +235,11 @@ function MenuUsuario({ usuario, admin, podeSair, onAcessos, onSair }: { usuario:
             <span>{usuario.email}</span>
           </div>
           {admin && <button type="button" role="menuitem" onClick={escolher(onAcessos)}><Icone nome="users" />Acessos e permissões</button>}
+          {admin && (agenda?.conectada
+            ? <a role="menuitem" href="/api/agenda/google/conectar" data-tip="Clique para trocar a conta que lê a agenda">
+                <Icone nome="calendar" /><span className="menu-duas">Agenda conectada<small>{agenda.email}</small></span>
+              </a>
+            : <a role="menuitem" href="/api/agenda/google/conectar"><Icone nome="calendar" />Conectar agenda</a>)}
           {podeSair && <button type="button" role="menuitem" className="perigo" onClick={escolher(onSair)}><Icone nome="sair" />Sair</button>}
         </div>
       )}
