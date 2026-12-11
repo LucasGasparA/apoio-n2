@@ -141,6 +141,13 @@ function Painel({ usuario, podeSair, onSair }: { usuario: Usuario; podeSair: boo
   const sair = async () => { await api.sair().catch(() => {}); onSair(); };
   const [agenda, setAgenda] = useState<ConexaoAgenda | null>(null);
   useEffect(() => { if (usuario.papel === 'admin') api.conexaoAgenda().then(setAgenda).catch(() => {}); }, []);
+  const desconectarAgenda = async () => {
+    try {
+      avisar((await api.desconectarAgenda()).mensagem);
+      sessionStorage.setItem('aviso-agenda-fechado', '1'); // não abre o pop-up logo depois de desconectar de propósito
+      setAgenda(await api.conexaoAgenda());
+    } catch (e) { avisar(mensagemErro(e), true); }
+  };
 
   const ctx: Ctx | null = useMemo(() => dados && {
     dados, vista, trocarVista, carregar, recarregar, avisar,
@@ -184,7 +191,7 @@ function Painel({ usuario, podeSair, onSair }: { usuario: Usuario; podeSair: boo
             <button className="icone-btn" type="button" data-tip={`Tema ${nomeTema[tema]}`} aria-label={`Tema ${nomeTema[tema]}; trocar`} onClick={() => setTema(proximoTema[tema])}>
               <Icone nome={iconeTema[tema]} />
             </button>
-            <MenuUsuario usuario={usuario} admin={admin} agenda={agenda} podeSair={podeSair} onAcessos={() => trocarVista('acessos')} onSair={sair} />
+            <MenuUsuario usuario={usuario} admin={admin} agenda={agenda} podeSair={podeSair} onDesconectarAgenda={desconectarAgenda} onAcessos={() => trocarVista('acessos')} onSair={sair} />
           </div>
         </header>
 
@@ -213,8 +220,11 @@ function Painel({ usuario, podeSair, onSair }: { usuario: Usuario; podeSair: boo
   );
 }
 
-function MenuUsuario({ usuario, admin, agenda, podeSair, onAcessos, onSair }: { usuario: Usuario; admin: boolean; agenda: ConexaoAgenda | null; podeSair: boolean; onAcessos: () => void; onSair: () => void }) {
+function MenuUsuario({ usuario, admin, agenda, podeSair, onAcessos, onDesconectarAgenda, onSair }: { usuario: Usuario; admin: boolean; agenda: ConexaoAgenda | null; podeSair: boolean; onAcessos: () => void; onDesconectarAgenda: () => void; onSair: () => void }) {
   const [aberto, setAberto] = useState(false);
+  const [opcoesAgenda, setOpcoesAgenda] = useState(false);
+  const [confirmar, setConfirmar] = useState(false);
+  useEffect(() => { if (!aberto) { setOpcoesAgenda(false); setConfirmar(false); } }, [aberto]);
   const caixa = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!aberto) return;
@@ -239,9 +249,20 @@ function MenuUsuario({ usuario, admin, agenda, podeSair, onAcessos, onSair }: { 
           </div>
           {admin && <button type="button" role="menuitem" onClick={escolher(onAcessos)}><Icone nome="users" />Acessos e permissões</button>}
           {admin && (agenda?.conectada
-            ? <a role="menuitem" href="/api/agenda/google/conectar" data-tip="Clique para trocar a conta que lê a agenda">
-                <Icone nome="calendar" /><span className="menu-duas">Agenda conectada<small>{agenda.email}</small></span>
-              </a>
+            ? <>
+                <button type="button" role="menuitem" aria-expanded={opcoesAgenda} onClick={() => { setOpcoesAgenda(o => !o); setConfirmar(false); }}>
+                  <Icone nome="calendar" /><span className="menu-duas">Agenda conectada<small>{agenda.email}</small></span>
+                  <svg className="menu-seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true"><path d={opcoesAgenda ? 'm6 15 6-6 6 6' : 'm6 9 6 6 6-6'} /></svg>
+                </button>
+                {opcoesAgenda && (
+                  <div className="menu-sub">
+                    <a role="menuitem" href="/api/agenda/google/conectar">Trocar conta</a>
+                    <button type="button" role="menuitem" className="perigo" onClick={() => confirmar ? escolher(onDesconectarAgenda)() : setConfirmar(true)}>
+                      {confirmar ? 'Clique de novo para desconectar' : 'Desconectar agenda'}
+                    </button>
+                  </div>
+                )}
+              </>
             : <a role="menuitem" href="/api/agenda/google/conectar" className={agenda?.quebrada ? 'perigo' : ''}><Icone nome="calendar" />{agenda?.quebrada ? 'Reconectar agenda' : 'Conectar agenda'}</a>)}
           {podeSair && <button type="button" role="menuitem" className="perigo" onClick={escolher(onSair)}><Icone nome="sair" />Sair</button>}
         </div>
@@ -269,7 +290,7 @@ function LogoGoogleAgenda() {
 /** Pop-up ao entrar: pede a um administrador que conecte a agenda. Fechado, só volta na próxima visita. */
 function AvisoAgenda({ agenda }: { agenda: ConexaoAgenda | null }) {
   const [fechado, setFechado] = useState(() => sessionStorage.getItem('aviso-agenda-fechado') === '1');
-  const aberto = !!agenda && !agenda.conectada && agenda.podeConectar && !fechado;
+  const aberto = !!agenda && !agenda.conectada && agenda.podeConectar && !fechado && sessionStorage.getItem('aviso-agenda-fechado') !== '1';
   const fechar = () => { sessionStorage.setItem('aviso-agenda-fechado', '1'); setFechado(true); };
   return (
     <Dialogo aberto={aberto} onFechar={fechar} className="modal aviso-agenda" labelledBy="dlg-agenda-titulo">

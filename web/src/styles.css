@@ -556,6 +556,9 @@ dialog.modal.aviso-agenda { width: min(440px, calc(100vw - 24px)); }
 .aviso-agenda-acoes .btn { justify-content: center; }
 .aviso-agenda-acoes a.btn { text-decoration: none; display: inline-flex; align-items: center; gap: 8px; }
 .menu a.perigo { color: var(--perigo); }
+.menu-seta { width: 14px !important; height: 14px !important; margin-left: auto; color: var(--tinta-3); }
+.menu-sub { display: grid; margin: 0 0 4px 36px; padding-left: 8px; border-left: 1px solid var(--linha); }
+.menu-sub a, .menu-sub button { padding: 7px 10px; font-size: var(--t-p); }
 .detalhe dl { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 10px 12px; margin: 0 0 20px; }
 .detalhe dt { color: var(--tinta-2); }
 .detalhe dd { margin: 0; }
