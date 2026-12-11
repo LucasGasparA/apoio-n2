@@ -144,7 +144,7 @@ function Painel({ usuario, podeSair, onSair }: { usuario: Usuario; podeSair: boo
   const desconectarAgenda = async () => {
     try {
       avisar((await api.desconectarAgenda()).mensagem);
-      sessionStorage.setItem('aviso-agenda-fechado', '1'); // não abre o pop-up logo depois de desconectar de propósito
+      avisoAgendaFechado = true; // não abre o pop-up logo depois de desconectar de propósito; volta ao recarregar
       setAgenda(await api.conexaoAgenda());
     } catch (e) { avisar(mensagemErro(e), true); }
   };
@@ -287,11 +287,14 @@ function LogoGoogleAgenda() {
   );
 }
 
-/** Pop-up ao entrar: pede a um administrador que conecte a agenda. Fechado, só volta na próxima visita. */
+/** Fechado só até recarregar a página: a cada carregamento, se a agenda estiver desconectada, o pop-up volta. */
+let avisoAgendaFechado = false;
+
+/** Pop-up ao abrir o painel: pede a um administrador que conecte a agenda. */
 function AvisoAgenda({ agenda }: { agenda: ConexaoAgenda | null }) {
-  const [fechado, setFechado] = useState(() => sessionStorage.getItem('aviso-agenda-fechado') === '1');
-  const aberto = !!agenda && !agenda.conectada && agenda.podeConectar && !fechado && sessionStorage.getItem('aviso-agenda-fechado') !== '1';
-  const fechar = () => { sessionStorage.setItem('aviso-agenda-fechado', '1'); setFechado(true); };
+  const [, atualizar] = useState(0);
+  const aberto = !!agenda && !agenda.conectada && agenda.podeConectar && !avisoAgendaFechado;
+  const fechar = () => { avisoAgendaFechado = true; atualizar(n => n + 1); };
   return (
     <Dialogo aberto={aberto} onFechar={fechar} className="modal aviso-agenda" labelledBy="dlg-agenda-titulo">
       <div className="modal-cab"><span /><BotaoFechar onClick={fechar} /></div>
