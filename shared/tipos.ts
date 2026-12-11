@@ -108,4 +108,4 @@ export interface DadosTarefa {
 }
 
 /** Agenda do Google conectada por um administrador (lê o livre/ocupado como essa pessoa). */
-export interface ConexaoAgenda { conectada: boolean; email?: string; quando?: number; podeConectar: boolean; }
+export interface ConexaoAgenda { conectada: boolean; quebrada?: boolean; email?: string; quando?: number; podeConectar: boolean; }

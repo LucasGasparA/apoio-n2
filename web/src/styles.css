@@ -545,6 +545,17 @@ dialog.modal[open] { animation: surge .2s cubic-bezier(.16, 1, .3, 1); }
 .modal-cab { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 24px 24px 0; }
 .modal-cab h2 { font-size: var(--t-g); font-weight: 700; letter-spacing: -.02em; }
 .modal-corpo { padding: 20px 24px 24px; }
+dialog.modal.aviso-agenda { width: min(440px, calc(100vw - 24px)); }
+.aviso-agenda .modal-cab { padding: 16px 16px 0; }
+.aviso-agenda .modal-corpo { padding: 0 40px 36px; text-align: center; display: grid; justify-items: center; }
+.aviso-agenda-icone { display: block; margin-bottom: 20px; line-height: 0; }
+.aviso-agenda-icone svg { width: 52px; height: 52px; border-radius: 6px; }
+.aviso-agenda h2 { margin: 0 0 8px; font-size: var(--t-g); font-weight: 700; letter-spacing: -.02em; }
+.aviso-agenda p { margin: 0 0 24px; color: var(--tinta-2); line-height: 1.5; }
+.aviso-agenda-acoes { display: grid; gap: 8px; width: 100%; }
+.aviso-agenda-acoes .btn { justify-content: center; }
+.aviso-agenda-acoes a.btn { text-decoration: none; display: inline-flex; align-items: center; gap: 8px; }
+.menu a.perigo { color: var(--perigo); }
 .detalhe dl { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 10px 12px; margin: 0 0 20px; }
 .detalhe dt { color: var(--tinta-2); }
 .detalhe dd { margin: 0; }

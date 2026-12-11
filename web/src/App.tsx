@@ -9,6 +9,7 @@ import { Dica } from './componentes/Dica';
 import { GavetaN2 } from './componentes/GavetaN2';
 import { GavetaTarefa } from './componentes/GavetaTarefa';
 import { ModalApoio } from './componentes/ModalApoio';
+import { BotaoFechar, Dialogo } from './componentes/Dialogo';
 import { VistaDia } from './vistas/Dia';
 import { VistaPeriodo } from './vistas/Periodo';
 import { VistaEquipe } from './vistas/Equipe';
@@ -138,6 +139,8 @@ function Painel({ usuario, podeSair, onSair }: { usuario: Usuario; podeSair: boo
   };
 
   const sair = async () => { await api.sair().catch(() => {}); onSair(); };
+  const [agenda, setAgenda] = useState<ConexaoAgenda | null>(null);
+  useEffect(() => { if (usuario.papel === 'admin') api.conexaoAgenda().then(setAgenda).catch(() => {}); }, []);
 
   const ctx: Ctx | null = useMemo(() => dados && {
     dados, vista, trocarVista, carregar, recarregar, avisar,
@@ -181,7 +184,7 @@ function Painel({ usuario, podeSair, onSair }: { usuario: Usuario; podeSair: boo
             <button className="icone-btn" type="button" data-tip={`Tema ${nomeTema[tema]}`} aria-label={`Tema ${nomeTema[tema]}; trocar`} onClick={() => setTema(proximoTema[tema])}>
               <Icone nome={iconeTema[tema]} />
             </button>
-            <MenuUsuario usuario={usuario} admin={admin} podeSair={podeSair} onAcessos={() => trocarVista('acessos')} onSair={sair} />
+            <MenuUsuario usuario={usuario} admin={admin} agenda={agenda} podeSair={podeSair} onAcessos={() => trocarVista('acessos')} onSair={sair} />
           </div>
         </header>
 
@@ -197,6 +200,7 @@ function Painel({ usuario, podeSair, onSair }: { usuario: Usuario; podeSair: boo
               <GavetaTarefa aberto={tarefaAberta} onFechar={() => setTarefaAberta(false)}
                 n2Inicial={vista === 'dia' ? diaN2 : ''} dataInicial={vista === 'dia' ? dia : hojeISO()} />
               <ModalApoio linha={apoioAberto} onFechar={() => setApoioAberto(null)} />
+              <AvisoAgenda agenda={agenda} />
             </Contexto.Provider>
           ) : carregando === 0 ? (
             <div className="vazio">Não foi possível carregar o painel.<br /><button className="btn" type="button" onClick={recarregar}><Icone nome="refresh" />Tentar de novo</button></div>
@@ -209,7 +213,7 @@ function Painel({ usuario, podeSair, onSair }: { usuario: Usuario; podeSair: boo
   );
 }
 
-function MenuUsuario({ usuario, admin, podeSair, onAcessos, onSair }: { usuario: Usuario; admin: boolean; podeSair: boolean; onAcessos: () => void; onSair: () => void }) {
+function MenuUsuario({ usuario, admin, agenda, podeSair, onAcessos, onSair }: { usuario: Usuario; admin: boolean; agenda: ConexaoAgenda | null; podeSair: boolean; onAcessos: () => void; onSair: () => void }) {
   const [aberto, setAberto] = useState(false);
   const caixa = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -221,8 +225,7 @@ function MenuUsuario({ usuario, admin, podeSair, onAcessos, onSair }: { usuario:
     return () => { document.removeEventListener('mousedown', fora); document.removeEventListener('keydown', esc); };
   }, [aberto]);
   const escolher = (f: () => void) => () => { setAberto(false); f(); };
-  const [agenda, setAgenda] = useState<ConexaoAgenda | null>(null);
-  useEffect(() => { if (aberto && admin) api.conexaoAgenda().then(setAgenda).catch(() => setAgenda(null)); }, [aberto, admin]);
+
   return (
     <div className="menu-usuario" ref={caixa}>
       <button className="icone-btn usuario" type="button" aria-label="Minha conta" aria-haspopup="menu" aria-expanded={aberto} onClick={() => setAberto(a => !a)}>
@@ -239,10 +242,47 @@ function MenuUsuario({ usuario, admin, podeSair, onAcessos, onSair }: { usuario:
             ? <a role="menuitem" href="/api/agenda/google/conectar" data-tip="Clique para trocar a conta que lê a agenda">
                 <Icone nome="calendar" /><span className="menu-duas">Agenda conectada<small>{agenda.email}</small></span>
               </a>
-            : <a role="menuitem" href="/api/agenda/google/conectar"><Icone nome="calendar" />Conectar agenda</a>)}
+            : <a role="menuitem" href="/api/agenda/google/conectar" className={agenda?.quebrada ? 'perigo' : ''}><Icone nome="calendar" />{agenda?.quebrada ? 'Reconectar agenda' : 'Conectar agenda'}</a>)}
           {podeSair && <button type="button" role="menuitem" className="perigo" onClick={escolher(onSair)}><Icone nome="sair" />Sair</button>}
         </div>
       )}
     </div>
+  );
+}
+
+/** Logo do Google Agenda (para o botão de conectar). */
+function LogoGoogleAgenda() {
+  return (
+    <svg viewBox="0 0 48 48" width="48" height="48" aria-hidden="true">
+      <path fill="#fff" d="M37 11H11v26h26z" />
+      <path fill="#EA4335" d="M37 48l11-11H37z" />
+      <path fill="#FBBC04" d="M48 11H37v26h11z" />
+      <path fill="#34A853" d="M37 37H11v11h26z" />
+      <path fill="#188038" d="M0 37v7.3A3.7 3.7 0 0 0 3.7 48H11V37z" />
+      <path fill="#1967D2" d="M48 11V3.7A3.7 3.7 0 0 0 44.3 0H37v11z" />
+      <path fill="#4285F4" d="M37 0H3.7A3.7 3.7 0 0 0 0 3.7V37h11V11h26z" />
+      <text x="24" y="31.5" textAnchor="middle" fontFamily="Arial, sans-serif" fontWeight="700" fontSize="15" fill="#4285F4">31</text>
+    </svg>
+  );
+}
+
+/** Pop-up ao entrar: pede a um administrador que conecte a agenda. Fechado, só volta na próxima visita. */
+function AvisoAgenda({ agenda }: { agenda: ConexaoAgenda | null }) {
+  const [fechado, setFechado] = useState(() => sessionStorage.getItem('aviso-agenda-fechado') === '1');
+  const aberto = !!agenda && !agenda.conectada && agenda.podeConectar && !fechado;
+  const fechar = () => { sessionStorage.setItem('aviso-agenda-fechado', '1'); setFechado(true); };
+  return (
+    <Dialogo aberto={aberto} onFechar={fechar} className="modal aviso-agenda" labelledBy="dlg-agenda-titulo">
+      <div className="modal-cab"><span /><BotaoFechar onClick={fechar} /></div>
+      <div className="modal-corpo">
+        <span className="aviso-agenda-icone"><LogoGoogleAgenda /></span>
+        <h2 id="dlg-agenda-titulo">Conecte a agenda</h2>
+        <p>Conecte o Google Agenda para ter os resultados atualizados.</p>
+        <div className="aviso-agenda-acoes">
+          <a className="btn primario" href="/api/agenda/google/conectar">Conectar agenda</a>
+          <button className="btn" type="button" onClick={fechar}>Agora não</button>
+        </div>
+      </div>
+    </Dialogo>
   );
 }

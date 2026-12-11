@@ -17,7 +17,7 @@ import type { ConexaoAgenda, SincAgenda } from '../../shared/tipos';
 
 const ESCOPO = 'https://www.googleapis.com/auth/calendar.freebusy';
 const CHAVE_CONEXAO = 'AGENDA_GOOGLE';
-interface ConexaoSalva { email: string; refreshToken: string; quando: number }
+interface ConexaoSalva { email: string; refreshToken: string; quando: number; quebrada?: boolean }
 
 let contaServico: JWT | null = null;
 
@@ -58,10 +58,12 @@ async function clienteGoogle(): Promise<OAuth2Client> {
   return clienteContaServico();
 }
 
-function traduzirErroGoogle(e: unknown): never {
+async function traduzirErroGoogle(e: unknown): Promise<never> {
   const motivo = String((e as { response?: { data?: { error?: string } } })?.response?.data?.error || (e as Error)?.message || '');
   if (motivo.includes('invalid_grant')) {
-    throw new ErroUsuario('A autorização da agenda foi revogada ou expirou. Um administrador precisa conectar de novo em Acessos e permissões.');
+    // Marca a conexão como caída: o painel passa a pedir que um administrador reconecte.
+    await pool.query(`UPDATE estado SET valor = valor || '{"quebrada": true}'::jsonb WHERE chave = $1`, [CHAVE_CONEXAO]);
+    throw new ErroUsuario('A conexão da agenda caiu. Um administrador precisa reconectar pelo menu da foto, em “Reconectar agenda”.');
   }
   throw e;
 }
@@ -94,9 +96,8 @@ export async function concluirConexaoAgenda(code: string, redirectUri: string): 
 
 export async function statusConexaoAgenda(): Promise<ConexaoAgenda> {
   const c = await lerEstado<ConexaoSalva>(pool, CHAVE_CONEXAO);
-  return c?.refreshToken
-    ? { conectada: true, email: c.email, quando: c.quando, podeConectar: true }
-    : { conectada: false, podeConectar: !!config.googleClientSecret };
+  if (c?.refreshToken) return { conectada: !c.quebrada, quebrada: !!c.quebrada, email: c.email, quando: c.quando, podeConectar: true };
+  return { conectada: false, podeConectar: !!config.googleClientSecret };
 }
 
 export async function desconectarAgenda(): Promise<string> {
