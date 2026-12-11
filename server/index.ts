@@ -10,7 +10,8 @@ import { entrarComGoogle, exigirAdmin, exigirLogin, exigirPermissao, lerUsuario,
 import { listarAcessos, removerAcesso, salvarAcesso } from './servicos/acessos';
 import { getPainel } from './servicos/painel';
 import { marcarApoioRespondido, processarWebhook } from './servicos/apoios';
-import { agendaConfigurada, sincronizarAgendaHoje, sincronizarUltimos30Dias } from './servicos/agenda';
+import { agendaConfigurada, concluirConexaoAgenda, desconectarAgenda, sincronizarAgendaHoje, sincronizarUltimos30Dias, statusConexaoAgenda, urlConectarAgenda } from './servicos/agenda';
+import jwt from 'jsonwebtoken';
 import { excluirTarefa, registrarTarefa } from './servicos/tarefas';
 import { alterarStatusN2, salvarN2 } from './servicos/equipe';
 import { listarParametros, salvarParametro } from './servicos/parametros';
@@ -113,6 +114,34 @@ api.post('/acessos', exigirAdmin, async (req, res) => {
 });
 api.delete('/acessos/:email', exigirAdmin, async (req, res) => {
   res.json({ mensagem: await removerAcesso(String(req.params.email), req.usuario!.email) });
+});
+
+/* Agenda do Google conectada por um administrador */
+const retornoAgenda = (req: Request) => `${req.protocol}://${req.get('host')}/api/agenda/google/retorno`;
+api.get('/agenda/google', exigirAdmin, async (_req, res) => {
+  res.json(await statusConexaoAgenda());
+});
+api.get('/agenda/google/conectar', exigirAdmin, (req, res) => {
+  const nonce = crypto.randomBytes(16).toString('hex');
+  const estado = jwt.sign({ e: req.usuario!.email, n: nonce }, config.sessaoSegredo, { expiresIn: '10m' });
+  res.cookie('agenda_nonce', nonce, { httpOnly: true, sameSite: 'lax', secure: config.producao, maxAge: 10 * 60 * 1000, path: '/api/agenda/google' });
+  res.redirect(urlConectarAgenda(retornoAgenda(req), estado, req.usuario!.email));
+});
+api.get('/agenda/google/retorno', exigirAdmin, async (req, res) => {
+  const voltar = (q: string) => { res.clearCookie('agenda_nonce', { path: '/api/agenda/google' }); res.redirect('/?' + q + '#acessos'); };
+  if (req.query.error) { voltar('agenda=cancelada'); return; }
+  try {
+    const e = jwt.verify(String(req.query.state || ''), config.sessaoSegredo) as { e: string; n: string };
+    if (e.e !== req.usuario!.email || e.n !== req.cookies?.agenda_nonce) throw new ErroUsuario('Pedido de conexão inválido. Tente de novo.');
+    await concluirConexaoAgenda(String(req.query.code || ''), retornoAgenda(req));
+    voltar('agenda=ok');
+  } catch (erro) {
+    console.error('Conectar agenda:', erro);
+    voltar('agenda=erro&msg=' + encodeURIComponent(erro instanceof ErroUsuario ? erro.message : 'Não foi possível conectar a agenda.'));
+  }
+});
+api.post('/agenda/google/desconectar', exigirAdmin, async (_req, res) => {
+  res.json({ mensagem: await desconectarAgenda() });
 });
 
 app.use('/api', api);

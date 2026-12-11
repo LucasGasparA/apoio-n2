@@ -20,6 +20,8 @@ export const config = {
   sessaoSegredo: process.env.SESSION_SECRET || (producao ? '' : 'dev-inseguro'),
   /** OAuth Client ID (tipo "Aplicativo da Web") usado no botão "Entrar com o Google". */
   googleClientId: process.env.GOOGLE_CLIENT_ID || '',
+  /** Segredo do mesmo OAuth Client: usado para conectar a agenda de um usuário (Acessos e permissões). */
+  googleClientSecret: process.env.GOOGLE_CLIENT_SECRET || '',
   /** Domínios de e-mail que podem entrar no painel. */
   dominiosPermitidos: lista(process.env.AUTH_ALLOWED_DOMAINS, ['nextfit.com.br']),
   /** Administradores fixos (e-mails separados por vírgula): entram sempre e liberam o acesso dos outros. */

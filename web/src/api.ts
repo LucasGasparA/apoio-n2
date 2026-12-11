@@ -1,4 +1,4 @@
-import type { Acesso, Papel, ConfigPublica, DadosN2, DadosTarefa, Painel, Usuario } from '../../shared/tipos';
+import type { Acesso, Papel, ConfigPublica, DadosN2, DadosTarefa, Painel, Usuario, ConexaoAgenda } from '../../shared/tipos';
 
 export class ErroApi extends Error {
   constructor(mensagem: string, public status: number) { super(mensagem); }
@@ -39,6 +39,8 @@ export const api = {
   parametros: () => chamar<{ chave: string; valor: string; descricao: string }[]>('GET', '/api/parametros'),
   salvarParametro: (chave: string, valor: string) => chamar<{ mensagem: string }>('PUT', '/api/parametros', { chave, valor }),
   acessos: () => chamar<Acesso[]>('GET', '/api/acessos'),
+  conexaoAgenda: () => chamar<ConexaoAgenda>('GET', '/api/agenda/google'),
+  desconectarAgenda: () => chamar<{ mensagem: string }>('POST', '/api/agenda/google/desconectar'),
   salvarAcesso: (email: string, papel: Papel) => chamar<{ mensagem: string }>('POST', '/api/acessos', { email, papel }),
   removerAcesso: (email: string) => chamar<{ mensagem: string }>('DELETE', `/api/acessos/${encodeURIComponent(email)}`)
 };

@@ -1,25 +1,30 @@
 /**
  * Lê o Livre/Ocupado do Google Agenda de cada N2 ativo e grava em agenda_blocos.
- * Usa uma conta de serviço do Google. Duas formas de dar acesso às agendas:
- *   a) cada N2 compartilha a agenda com o e-mail da conta de serviço ("ver apenas livre/ocupado"); ou
- *   b) delegação em todo o domínio + GOOGLE_CALENDAR_IMPERSONATE com um usuário do domínio
- *      (a leitura acontece como esse usuário, igual ao dono do Apps Script fazia).
+ * Duas formas de acesso, nesta ordem:
+ *   1) agenda conectada por um administrador (Acessos e permissões): a leitura acontece como essa pessoa,
+ *      que já vê o livre/ocupado dos colegas do domínio. Guarda só o refresh token, na tabela estado.
+ *   2) conta de serviço (GOOGLE_SERVICE_ACCOUNT_JSON), com a agenda compartilhada com ela ou com
+ *      delegação em todo o domínio + GOOGLE_CALENDAR_IMPERSONATE.
  *
  * A sincronização é idempotente: os blocos dos dias lidos são apagados e regravados.
  */
-import { JWT } from 'google-auth-library';
+import { JWT, OAuth2Client } from 'google-auth-library';
 import { config } from '../config';
-import { gravarEstado, pool, transacao } from '../db';
+import { gravarEstado, lerEstado, pool, transacao } from '../db';
 import { chaveDia, paraData, ErroUsuario } from '../util';
 import { listarN2 } from './equipe';
-import type { SincAgenda } from '../../shared/tipos';
+import type { ConexaoAgenda, SincAgenda } from '../../shared/tipos';
 
-let cliente: JWT | null = null;
+const ESCOPO = 'https://www.googleapis.com/auth/calendar.freebusy';
+const CHAVE_CONEXAO = 'AGENDA_GOOGLE';
+interface ConexaoSalva { email: string; refreshToken: string; quando: number }
 
-function clienteGoogle(): JWT {
-  if (cliente) return cliente;
+let contaServico: JWT | null = null;
+
+function clienteContaServico(): JWT {
+  if (contaServico) return contaServico;
   if (!config.googleServiceAccount) {
-    throw new ErroUsuario('Leitura da agenda não configurada: defina GOOGLE_SERVICE_ACCOUNT_JSON no servidor.');
+    throw new ErroUsuario('Agenda não conectada: um administrador precisa conectar a agenda em Acessos e permissões.');
   }
   let cred: { client_email: string; private_key: string };
   try {
@@ -27,17 +32,78 @@ function clienteGoogle(): JWT {
   } catch {
     throw new ErroUsuario('GOOGLE_SERVICE_ACCOUNT_JSON não é um JSON válido.');
   }
-  cliente = new JWT({
+  contaServico = new JWT({
     email: cred.client_email,
     key: cred.private_key,
-    scopes: ['https://www.googleapis.com/auth/calendar.freebusy'],
+    scopes: [ESCOPO],
     subject: config.googleImpersonar || undefined
   });
-  return cliente;
+  return contaServico;
+}
+
+function clienteOAuth(redirectUri?: string): OAuth2Client {
+  if (!config.googleClientId || !config.googleClientSecret) {
+    throw new ErroUsuario('Para conectar a agenda, defina GOOGLE_CLIENT_SECRET no servidor.');
+  }
+  return new OAuth2Client({ clientId: config.googleClientId, clientSecret: config.googleClientSecret, redirectUri });
+}
+
+async function clienteGoogle(): Promise<OAuth2Client> {
+  const conexao = await lerEstado<ConexaoSalva>(pool, CHAVE_CONEXAO);
+  if (conexao?.refreshToken) {
+    const c = clienteOAuth();
+    c.setCredentials({ refresh_token: conexao.refreshToken });
+    return c;
+  }
+  return clienteContaServico();
+}
+
+function traduzirErroGoogle(e: unknown): never {
+  const motivo = String((e as { response?: { data?: { error?: string } } })?.response?.data?.error || (e as Error)?.message || '');
+  if (motivo.includes('invalid_grant')) {
+    throw new ErroUsuario('A autorização da agenda foi revogada ou expirou. Um administrador precisa conectar de novo em Acessos e permissões.');
+  }
+  throw e;
 }
 
 export function agendaConfigurada(): boolean {
-  return !!config.googleServiceAccount;
+  return !!config.googleServiceAccount || !!config.googleClientSecret;
+}
+
+/** Endereço do Google onde o administrador autoriza a leitura do livre/ocupado. */
+export function urlConectarAgenda(redirectUri: string, estado: string, email: string): string {
+  return clienteOAuth(redirectUri).generateAuthUrl({
+    access_type: 'offline', prompt: 'consent', include_granted_scopes: true,
+    scope: [ESCOPO, 'openid', 'email'], state: estado, login_hint: email
+  });
+}
+
+export async function concluirConexaoAgenda(code: string, redirectUri: string): Promise<string> {
+  const c = clienteOAuth(redirectUri);
+  const { tokens } = await c.getToken(code);
+  if (!String(tokens.scope || '').split(' ').includes(ESCOPO)) {
+    throw new ErroUsuario('A permissão de ver o livre/ocupado não foi concedida. Tente de novo e marque a opção da agenda.');
+  }
+  if (!tokens.refresh_token) throw new ErroUsuario('O Google não devolveu a autorização permanente. Tente conectar de novo.');
+  const ticket = await c.verifyIdToken({ idToken: tokens.id_token!, audience: config.googleClientId });
+  const email = (ticket.getPayload()?.email || '').toLowerCase();
+  const conexao: ConexaoSalva = { email, refreshToken: tokens.refresh_token, quando: Date.now() };
+  await gravarEstado(pool, CHAVE_CONEXAO, conexao);
+  return email;
+}
+
+export async function statusConexaoAgenda(): Promise<ConexaoAgenda> {
+  const c = await lerEstado<ConexaoSalva>(pool, CHAVE_CONEXAO);
+  return c?.refreshToken
+    ? { conectada: true, email: c.email, quando: c.quando, podeConectar: true }
+    : { conectada: false, podeConectar: !!config.googleClientSecret };
+}
+
+export async function desconectarAgenda(): Promise<string> {
+  const c = await lerEstado<ConexaoSalva>(pool, CHAVE_CONEXAO);
+  if (c?.refreshToken) await clienteOAuth().revokeToken(c.refreshToken).catch(() => {});
+  await pool.query('DELETE FROM estado WHERE chave = $1', [CHAVE_CONEXAO]);
+  return 'Agenda desconectada.';
 }
 
 interface RespostaFreebusy {
@@ -57,7 +123,7 @@ export function sincronizarUltimos30Dias() {
 }
 
 export async function sincronizarPeriodo(inicio: Date, fim: Date) {
-  const google = clienteGoogle();
+  const google = await clienteGoogle();
   const equipe = (await listarN2(pool)).filter(n => n.ativo && n.email);
   const agora = new Date();
   const novas: { dia: string; email: string; nome: string; ini: Date; fim: Date; dur: number }[] = [];
@@ -81,7 +147,7 @@ export async function sincronizarPeriodo(inicio: Date, fim: Date) {
           timeZone: process.env.TZ,
           items: equipe.map(n => ({ id: n.email }))
         }
-      });
+      }).catch(traduzirErroGoogle);
       for (const n of equipe) {
         const cal = data.calendars?.[n.email];
         if (!cal) { erros[n.email] = 'sem resposta da agenda'; continue; }
@@ -99,7 +165,9 @@ export async function sincronizarPeriodo(inicio: Date, fim: Date) {
 
   const sinc: SincAgenda = { quando: agora.getTime(), erros };
   await transacao(async c => {
-    await c.query('DELETE FROM agenda_blocos WHERE dia = ANY($1::date[])', [dias]);
+    // Só regrava quem foi lido: uma agenda que falhou mantém os blocos que já tinha.
+    const lidos = equipe.map(n => n.email).filter(e => !erros[e]);
+    await c.query('DELETE FROM agenda_blocos WHERE dia = ANY($1::date[]) AND n2_email = ANY($2::text[])', [dias, lidos]);
     for (const b of novas) {
       await c.query(
         'INSERT INTO agenda_blocos (dia, n2_email, n2_nome, inicio, fim, duracao_min, atualizado_em) VALUES ($1,$2,$3,$4,$5,$6,$7)',
