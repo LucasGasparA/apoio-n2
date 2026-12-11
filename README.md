@@ -58,6 +58,7 @@ Para importar direto no banco do Railway, use a `DATABASE_URL` **pública** do P
 | `SESSION_SECRET` | string longa aleatória |
 | `GOOGLE_CLIENT_ID` | ver "Login" abaixo |
 | `AUTH_ALLOWED_DOMAINS` | `nextfit.com.br` |
+| `AUTH_ADMINS` | administradores fixos, separados por vírgula |
 | `WEBHOOK_TOKEN` | string aleatória (vai no Worker) |
 | `GOOGLE_SERVICE_ACCOUNT_JSON` | ver "Agenda" abaixo |
 | `GOOGLE_CALENDAR_IMPERSONATE` | opcional, ver "Agenda" |
@@ -70,7 +71,7 @@ Rode **uma única réplica** (o acionador da agenda roda dentro do processo).
 No Google Cloud Console > APIs e serviços > Credenciais, crie um **ID do cliente OAuth** do tipo
 *Aplicativo da Web* e adicione em *Origens JavaScript autorizadas* a URL do Railway
 (ex.: `https://carga-n2.up.railway.app`) e `http://localhost:5173` para desenvolvimento.
-Use o ID gerado em `GOOGLE_CLIENT_ID`. Só entram e-mails dos domínios de `AUTH_ALLOWED_DOMAINS`.
+Use o ID gerado em `GOOGLE_CLIENT_ID`. Só entram contas dos domínios de `AUTH_ALLOWED_DOMAINS` que estejam liberadas: os administradores de `AUTH_ADMINS` e quem um administrador incluir na seção **Acessos** (nível Administrador ou Usuário). Só administradores veem essa seção. Remover alguém corta o acesso na hora, mesmo com sessão aberta.
 
 ### Webhook do Freshchat
 

@@ -71,7 +71,18 @@ export interface Painel {
   demo: boolean;
 }
 
-export interface Usuario { email: string; nome: string; foto?: string; }
+export type Papel = 'admin' | 'usuario';
+
+export interface Usuario { email: string; nome: string; foto?: string; papel?: Papel; }
+
+export interface Acesso {
+  email: string;
+  papel: Papel;
+  /** Administrador definido em AUTH_ADMINS: não sai pela tela. */
+  fixo: boolean;
+  adicionadoPor: string;
+  adicionadoEm: number | null;
+}
 
 export interface ConfigPublica {
   googleClientId: string | null;

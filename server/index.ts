@@ -6,7 +6,8 @@ import fs from 'node:fs';
 import crypto from 'node:crypto';
 import cron from 'node-cron';
 import { migrar, pool } from './db';
-import { entrarComGoogle, exigirLogin, exigirPermissao, lerUsuario, sair } from './auth';
+import { entrarComGoogle, exigirAdmin, exigirLogin, exigirPermissao, lerUsuario, sair } from './auth';
+import { listarAcessos, removerAcesso, salvarAcesso } from './servicos/acessos';
 import { getPainel } from './servicos/painel';
 import { marcarApoioRespondido, processarWebhook } from './servicos/apoios';
 import { agendaConfigurada, sincronizarAgendaHoje, sincronizarUltimos30Dias } from './servicos/agenda';
@@ -58,8 +59,8 @@ app.post('/api/auth/google', async (req, res) => {
   res.json(await entrarComGoogle(String(req.body?.credential || ''), res));
 });
 app.post('/api/auth/sair', (_req, res) => { sair(res); res.json({ ok: true }); });
-app.get('/api/auth/eu', (req, res) => {
-  const u = lerUsuario(req);
+app.get('/api/auth/eu', async (req, res) => {
+  const u = await lerUsuario(req);
   if (!u) { res.status(401).json({ erro: 'Não autenticado.' }); return; }
   res.json(u);
 });
@@ -102,6 +103,16 @@ api.get('/parametros', async (_req, res) => {
 api.put('/parametros', exigirPermissao, async (req, res) => {
   await salvarParametro(pool, String(req.body?.chave || ''), String(req.body?.valor ?? ''));
   res.json({ mensagem: 'Parâmetro salvo.' });
+});
+
+api.get('/acessos', exigirAdmin, async (_req, res) => {
+  res.json(await listarAcessos());
+});
+api.post('/acessos', exigirAdmin, async (req, res) => {
+  res.json({ mensagem: await salvarAcesso(req.body || {}, req.usuario!.email) });
+});
+api.delete('/acessos/:email', exigirAdmin, async (req, res) => {
+  res.json({ mensagem: await removerAcesso(String(req.params.email), req.usuario!.email) });
 });
 
 app.use('/api', api);

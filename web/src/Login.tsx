@@ -42,20 +42,24 @@ export function Login({ clientId, onEntrar, erroInicial }: { clientId: string | 
           try { onEntrar(await api.entrar(credential)); } catch (e) { setErro(mensagemErro(e)); }
         }
       });
-      window.google!.accounts.id.renderButton(botao.current!, { theme: 'outline', size: 'large', shape: 'pill', text: 'signin_with', locale: 'pt-BR' });
+      window.google!.accounts.id.renderButton(botao.current!, { theme: document.documentElement.dataset.tema === 'escuro' ? 'filled_black' : 'outline', size: 'large', shape: 'pill', text: 'signin_with', locale: 'pt-BR', width: 400 });
     }).catch(e => setErro(mensagemErro(e)));
   }, [clientId]);
 
   return (
     <div className="login">
-      <div className="login-card">
-        <div className="marca">
-          <span className="marca-lockup"><img className="marca-logo" src="/logo-marca.png" alt="" aria-hidden="true" /><img className="marca-next" src="/logo-next.png" alt="Next" /></span>
-          <div className="marca-texto" style={{ textAlign: 'left' }}><strong>Carga N2</strong><span>Gestão de carga do suporte</span></div>
-        </div>
-        <p>Entre com a sua conta Google corporativa para acessar o painel.</p>
-        <div ref={botao} />
-        {erro && <p className="login-erro">{erro}</p>}
+      <div className="login-moldura">
+        <span className="login-lockup" role="img" aria-label="Next Fit">
+          <img src="/logo-marca.png" alt="" /><img src="/logo-next.png" alt="" />
+        </span>
+        <main className="login-card">
+          <h1>Bem-vindo(a) de volta</h1>
+          <p>Acesse o Carga N2 com a sua conta Google da Next Fit.</p>
+          <div className="login-botao" ref={botao} />
+          {erro && <p className="login-erro" role="alert">{erro}</p>}
+        </main>
+        <p className="login-ajuda">Sem acesso? Peça a um administrador do painel.</p>
+        <p className="login-copy">© {new Date().getFullYear()} Next Fit · Carga N2</p>
       </div>
     </div>
   );

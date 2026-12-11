@@ -13,6 +13,7 @@ import { VistaDia } from './vistas/Dia';
 import { VistaPeriodo } from './vistas/Periodo';
 import { VistaEquipe } from './vistas/Equipe';
 import { VistaParametros } from './vistas/Parametros';
+import { VistaAcessos } from './vistas/Acessos';
 import type { ConfigPublica, Usuario } from '../../shared/tipos';
 import { ddmm, hhmm, hojeISO, iniciais, mensagemErro, somaDias } from './util';
 
@@ -37,7 +38,8 @@ function Painel({ usuario, podeSair, onSair }: { usuario: Usuario; podeSair: boo
   const [carregando, setCarregando] = useState(0);
   const [vista, setVista] = useState<Vista>(() => {
     const h = location.hash.slice(1);
-    return h === 'periodo' || h === 'equipe' || h === 'parametros' ? h : 'dia';
+    const admin = usuario.papel === 'admin';
+    return h === 'periodo' || h === 'equipe' || h === 'parametros' || (admin && h === 'acessos') ? h : 'dia';
   });
   const [dia, setDia] = useState(hojeISO());
   const [diaN2, setDiaN2] = useState('');
@@ -154,7 +156,9 @@ function Painel({ usuario, podeSair, onSair }: { usuario: Usuario; podeSair: boo
   const iconeTema = { claro: 'sol', escuro: 'lua', sistema: 'tela' } as const;
   const nomeTema = { claro: 'claro', escuro: 'escuro', sistema: 'automático' } as const;
 
-  const nav: [Vista, string][] = [['dia', 'Dia'], ['periodo', 'Período'], ['equipe', 'Equipe'], ['parametros', 'Parâmetros']];
+  const admin = usuario.papel === 'admin';
+  const nav: [Vista, string][] = [['dia', 'Dia'], ['periodo', 'Período'], ['equipe', 'Equipe'], ['parametros', 'Parâmetros'],
+    ...(admin ? [['acessos', 'Acessos'] as [Vista, string]] : [])];
 
   return (
     <>
@@ -193,6 +197,7 @@ function Painel({ usuario, podeSair, onSair }: { usuario: Usuario; podeSair: boo
               <VistaPeriodo ativa={vista === 'periodo'} />
               <VistaEquipe ativa={vista === 'equipe'} />
               <VistaParametros ativa={vista === 'parametros'} />
+              {admin && <VistaAcessos ativa={vista === 'acessos'} eu={usuario.email} />}
               <GavetaN2 email={n2Editando} onFechar={() => setN2Editando(null)} />
               <GavetaTarefa aberto={tarefaAberta} onFechar={() => setTarefaAberta(false)}
                 n2Inicial={vista === 'dia' ? diaN2 : ''} dataInicial={vista === 'dia' ? dia : hojeISO()} />

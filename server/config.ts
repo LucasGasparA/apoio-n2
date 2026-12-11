@@ -22,6 +22,8 @@ export const config = {
   googleClientId: process.env.GOOGLE_CLIENT_ID || '',
   /** Domínios de e-mail que podem entrar no painel. */
   dominiosPermitidos: lista(process.env.AUTH_ALLOWED_DOMAINS, ['nextfit.com.br']),
+  /** Administradores fixos (e-mails separados por vírgula): entram sempre e liberam o acesso dos outros. */
+  adminsFixos: lista(process.env.AUTH_ADMINS, []),
   /** Só para desenvolvimento local: pula o login e usa este e-mail. */
   authDesativada: process.env.AUTH_DISABLED === 'true',
   usuarioDev: process.env.DEV_USER_EMAIL || 'dev@nextfit.com.br',

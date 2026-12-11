@@ -20,12 +20,27 @@ function doPost(e) {
     const dados = corpo.dados || corpo;
     const agora = new Date();
     const resultado = tipo === 'apoio' ? registrarApoio_(dados, agora) : registrarResposta_(dados, agora);
+    if (tipo !== 'apoio') espelharRespostaPainelNovo_(corpo);
     return respostaTexto_('Ok: ' + resultado);
   } catch (erro) {
     console.error('Webhook Freshchat: ' + erro + (erro && erro.stack ? '\n' + erro.stack : ''));
     return respostaTexto_('Erro: ' + erro);
   } finally {
     trava.releaseLock();
+  }
+}
+
+/**
+ * Periodo de comparacao com o painel novo (Railway): repassa a resposta ao Cloudflare Worker,
+ * que encaminha so para o painel novo. Erro aqui nao afeta a planilha. Remover quando a planilha for desligada.
+ */
+function espelharRespostaPainelNovo_(corpo) {
+  try {
+    UrlFetchApp.fetch('https://freshchat-webhookn2apoio.marcos-borges.workers.dev/?tipo=resposta', {
+      method: 'post', contentType: 'application/json', payload: JSON.stringify(corpo), muteHttpExceptions: true
+    });
+  } catch (erro) {
+    console.error('Painel novo: ' + erro);
   }
 }
 

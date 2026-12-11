@@ -8,6 +8,7 @@ import jwt from 'jsonwebtoken';
 import { config } from './config';
 import { pool } from './db';
 import { carregarParametros } from './servicos/parametros';
+import { papelDe } from './servicos/acessos';
 import { ErroUsuario } from './util';
 import type { Usuario } from '../shared/tipos';
 
@@ -41,35 +42,47 @@ export async function entrarComGoogle(credential: string, res: Response): Promis
   if (!dominioPermitido(email)) {
     throw new ErroUsuario(`Acesso permitido apenas para contas @${config.dominiosPermitidos.join(', @')}.`, 403);
   }
+  const papel = await papelDe(email);
+  if (!papel) throw new ErroUsuario('Sua conta não está liberada para este painel. Peça acesso a um administrador.', 403);
   const usuario: Usuario = { email, nome: payload?.name || email, foto: payload?.picture };
   const token = jwt.sign(usuario, config.sessaoSegredo, { expiresIn: `${DURACAO_DIAS}d` });
   res.cookie(COOKIE, token, {
     httpOnly: true, sameSite: 'lax', secure: config.producao, maxAge: DURACAO_DIAS * 864e5, path: '/'
   });
-  return usuario;
+  return { ...usuario, papel };
 }
 
 export function sair(res: Response) {
   res.clearCookie(COOKIE, { path: '/' });
 }
 
-export function lerUsuario(req: Request): Usuario | null {
-  if (config.authDesativada) return { email: config.usuarioDev, nome: 'Desenvolvimento' };
+/** Lê a sessão e confere o nível no banco a cada requisição: quem sai da lista perde o acesso na hora. */
+export async function lerUsuario(req: Request): Promise<Usuario | null> {
+  if (config.authDesativada) return { email: config.usuarioDev, nome: 'Desenvolvimento', papel: 'admin' };
   const token = req.cookies?.[COOKIE];
   if (!token) return null;
+  let u: Usuario;
   try {
-    const u = jwt.verify(token, config.sessaoSegredo) as Usuario;
-    return { email: u.email, nome: u.nome, foto: u.foto };
+    u = jwt.verify(token, config.sessaoSegredo) as Usuario;
   } catch {
     return null;
   }
+  const papel = await papelDe(u.email);
+  if (!papel) return null;
+  return { email: u.email, nome: u.nome, foto: u.foto, papel };
 }
 
 /** Toda rota da API (menos login e webhook) exige sessão. */
-export function exigirLogin(req: Request, res: Response, next: NextFunction) {
-  const u = lerUsuario(req);
-  if (!u) { res.status(401).json({ erro: 'Sessão expirada. Entre novamente.' }); return; }
+export async function exigirLogin(req: Request, res: Response, next: NextFunction) {
+  const u = await lerUsuario(req);
+  if (!u) { res.status(401).json({ erro: 'Sessão expirada ou acesso removido. Entre novamente.' }); return; }
   req.usuario = u;
+  next();
+}
+
+/** Só administradores (seção Acessos). */
+export function exigirAdmin(req: Request, _res: Response, next: NextFunction) {
+  if (req.usuario?.papel !== 'admin') throw new ErroUsuario('Somente administradores podem gerenciar acessos.', 403);
   next();
 }
 

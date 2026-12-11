@@ -1,7 +1,7 @@
 import { createContext, useContext } from 'react';
 import type { Dados } from './dados';
 
-export type Vista = 'dia' | 'periodo' | 'equipe' | 'parametros';
+export type Vista = 'dia' | 'periodo' | 'equipe' | 'parametros' | 'acessos';
 
 export interface Ctx {
   dados: Dados;
